@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbefe4">
+<title>Cozinha Fofinha</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main id="palco" aria-label="Cozinha Fofinha">
+  <!-- Camadas 2D, de trás para a frente. As posições ficam em CENA, no jogo.js. -->
+  <div class="camada" id="camada-ceu"></div>       <!-- céu, nuvens e morros vistos pela janela -->
+  <div class="camada" id="camada-parede"></div>    <!-- parede, janela, azulejos e prateleira -->
+  <div class="camada" id="camada-cliente"></div>   <!-- bichinho que faz o pedido (atrás do balcão) -->
+  <div class="camada" id="camada-moveis"></div>    <!-- balcão e gavetas -->
+  <div class="camada" id="camada-objetos"></div>   <!-- vaso, utensílios, recipiente, colher, prato -->
+  <div class="camada" id="camada-efeitos"></div>   <!-- vapor, brilhos, corações, item sendo arrastado -->
+  <div class="camada" id="camada-interface"></div> <!-- pedido, despensa, botões e abertura -->
+</main>
+<script src="arte.js"></script>
+<script src="receitas.js"></script>
+<script src="jogo.js"></script>
+</body>
+</html>

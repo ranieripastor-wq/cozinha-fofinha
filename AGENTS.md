@@ -1,0 +1,35 @@
+# Cozinha Fofinha — instruções para o Codex
+
+Jogo infantil de cozinha (3 a 7 anos), em HTML, CSS e JavaScript puros: sem build, sem dependências e sem framework.
+Responda e escreva os textos do jogo em português do Brasil.
+
+## Como rodar
+
+Abra `index.html` com qualquer servidor estático (ex.: `python -m http.server`).
+O site é publicado pelo GitHub Pages a partir da branch `main`, na raiz.
+
+## Arquivos
+
+- `index.html`: as 7 camadas 2D, de trás para a frente: `ceu`, `parede`, `cliente`, `moveis`, `objetos`, `efeitos` e `interface`.
+- `arte.js`: toda a arte em SVG (cenário, ingredientes, recipientes, pratos e clientes). Cada figura é um pedaço separado que pode se mexer.
+- `receitas.js`: as receitas (3 ingredientes + recipiente + prato) e a lista de clientes.
+- `jogo.js`: a lógica. `CENA`, no topo, tem a posição de cada objeto numa tela de 360 x 640: `[x, y, largura, altura]`.
+- `estilo.css`: o visual e as animações (piscar, balançar, respirar, entrar, sair, vapor, brilhos, corações, confete).
+- `vozes/`: as falas com voz de criança em MP3. Para mudar ou criar falas, edite `vozes/gerar.py` e rode `python vozes/gerar.py` (precisa de `pip install edge-tts`).
+
+## Como o jogo funciona
+
+O estado vai de `ingredientes` para `mexer`, `servir` e `comendo`:
+1. O bichinho pede um prato (balão com os 3 ingredientes).
+2. A criança arrasta ou toca nos ingredientes da despensa. O errado volta para o lugar.
+3. Esfrega ou toca no recipiente para mexer, até encher o anel.
+4. Arrasta o prato pronto até o bichinho, que come, solta corações e vai embora. Aí chega o próximo.
+
+## Regras
+
+- Público infantil: nada de anúncios, compras, moedas, links externos, chat ou coleta de dados.
+- Pouco texto: a criança entende pelas figuras e pela voz.
+- Não use personagens ou marcas de terceiros (por exemplo Snoopy, Hello Kitty ou marcas de eletrodomésticos).
+- Alvos de toque grandes. Tudo deve funcionar tocando (sem arrastar) e pelo teclado.
+- Respeite `prefers-reduced-motion`.
+- Ao adicionar um objeto: desenhe o SVG em `arte.js`, ponha a posição em `CENA` e crie com `criar('<camada>', 'classe', html, CENA.objeto)`.

@@ -1,0 +1,32 @@
+"""Gera as falas do jogo com voz de criança (Francisca mais aguda e rápida).
+Uso: pip install edge-tts  e depois  python vozes/gerar.py
+Ao mudar uma fala aqui, mude também a chave em jogo.js (função falar)."""
+import pathlib
+import subprocess
+import sys
+
+FALAS = {
+    'comecar': 'Vamos cozinhar!',
+    'pedido-salada': 'Oi! Eu quero uma salada de frutas!',
+    'pedido-sopa': 'Oi! Eu quero uma sopinha de legumes!',
+    'pedido-panqueca': 'Oi! Eu quero panquecas!',
+    'pedido-sanduiche': 'Oi! Eu quero um sanduíche!',
+    'acerto-1': 'Isso!',
+    'acerto-2': 'Muito bem!',
+    'acerto-3': 'Boa!',
+    'acerto-4': 'Hum, que cheiro bom!',
+    'erro': 'Hum, esse não! Olha o meu pedido.',
+    'mexe': 'Agora mexe, mexe!',
+    'pronto': 'Ficou pronto! Leva pra mim!',
+    'comer-1': 'Hummm, que delícia! Obrigado!',
+    'comer-2': 'Nham nham! Estava uma delícia!',
+    'comer-3': 'Hummm! Ficou muito gostoso!',
+    'festa': 'Hummm! Você é um super chef!',
+}
+
+pasta = pathlib.Path(__file__).parent
+for nome, texto in FALAS.items():
+    subprocess.run([sys.executable, '-m', 'edge_tts', '--voice', 'pt-BR-FranciscaNeural',
+                    '--pitch=+45Hz', '--rate=+12%', '--text', texto,
+                    '--write-media', str(pasta / f'{nome}.mp3')], check=True)
+    print('ok', nome)
