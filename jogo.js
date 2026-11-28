@@ -4,17 +4,16 @@
 // Posições de cada camada/objeto numa tela de 360 x 640: [x, y, largura, altura].
 const CENA = {
   topo: [14, 16, 332, 44],
-  ceu: [48, 86, 164, 126],
-  vaso: [8, 312, 46, 72],
-  pendurados: [[44, 236, 24, 58, 'concha'], [72, 236, 24, 58, 'espatula'], [100, 236, 24, 50, 'caneca']],
-  cliente: [228, 214, 128, 182],
-  pedido: [204, 104, 150, 96],
-  recipiente: [62, 294, 160, 100],
-  colher: [134, 236, 28, 100],
-  anel: [176, 228, 50, 50],
-  prato: [86, 282, 112, 94],
-  despensa: [12, 456, 336, 172],
+  vaso: [10, 338, 50, 72],
+  cliente: [214, 250, 150, 200],
+  pedido: [204, 112, 150, 96],
+  recipiente: [60, 318, 164, 104],
+  colher: [134, 262, 26, 92],
+  anel: [176, 250, 50, 50],
+  prato: [82, 306, 120, 108],
+  despensa: [12, 458, 336, 170],
 };
+const LINHA_DO_BALCAO = 63.2; // % da altura do fundo onde começa o balcão (o cliente fica atrás dele)
 
 const $ = s => document.querySelector(s);
 const palco = $('#palco');
@@ -31,7 +30,6 @@ function criar(nomeCamada, classe, html, caixa) {
   const el = document.createElement('div');
   el.className = classe;
   el.innerHTML = html;
-  el.querySelectorAll('.olhos').forEach(o => { o.style.animationDelay = -Math.random() * 4 + 's'; });
   camada(nomeCamada).append(el);
   return caixa ? colocar(el, caixa) : el;
 }
@@ -69,16 +67,14 @@ function falar(chave) {
 }
 
 // ---------- Montagem da cena (camadas fixas) ----------
-camada('parede').innerHTML = ARTE.parede;
-camada('moveis').innerHTML = ARTE.moveis;
-criar('ceu', 'ceu', ARTE.ceu, CENA.ceu);
+camada('parede').innerHTML = ARTE.fundo;
+camada('moveis').innerHTML = ARTE.fundo;
+camada('moveis').firstChild.style.clipPath = `inset(${LINHA_DO_BALCAO}% 0 0 0)`;
+camada('luz').innerHTML = ARTE.luz;
 criar('objetos', 'vaso', ARTE.vaso, CENA.vaso);
-CENA.pendurados.forEach(([x, y, w, h, nome], i) => {
-  criar('objetos', 'pendurado', ARTE.utensilios[nome], [x, y, w, h]).style.animationDelay = -i * .9 + 's';
-});
 
 const topo = criar('interface', 'topo',
-  `<div class="pilula" aria-label="Pratos servidos">⭐ <b id="servidos">0</b></div>
+  `<div class="pilula"></div>
    <button class="redondo" id="som" aria-label="Desligar som">🔊</button>`, CENA.topo);
 const pedido = criar('interface', 'pedido escondido', '', CENA.pedido);
 const despensa = criar('interface', 'despensa', '<div class="aba">🧺 Despensa</div><div class="grade"></div>', CENA.despensa);
@@ -95,9 +91,22 @@ $('#som').addEventListener('click', e => {
 // estado: 'parado' -> 'ingredientes' -> 'mexer' -> 'servir' -> 'comendo'
 let estado = 'parado', receita, tipoCliente, clienteEl, recipienteEl, colherEl, pratoEl;
 let colocados = [], mexido = 0, servidos = 0, apertado = false, ultimoPonto, ultimoVapor = 0;
+// Fase atual (guardada no aparelho), pedidos atendidos e erros nesta fase.
+let faseN = Math.min(Number(localStorage.getItem('cozinha-fase')) || 0, FASES.length - 1);
+let atendidos = 0, erros = 0;
+const fase = () => FASES[faseN];
+
+function atualizarTopo() {
+  const f = fase();
+  topo.querySelector('.pilula').innerHTML =
+    `Fase ${faseN + 1} <span class="bolinhas">${'●'.repeat(atendidos)}${'○'.repeat(f.clientes - atendidos)}</span>`;
+  topo.querySelector('.pilula').setAttribute('aria-label', `Fase ${faseN + 1}, ${atendidos} de ${f.clientes} pedidos`);
+}
 
 function novoCliente() {
-  receita = sortear(RECEITAS.filter(r => r !== receita));
+  const opcoes = RECEITAS.filter(r => fase().pratos.includes(r.prato));
+  receita = sortear(opcoes.length > 1 ? opcoes.filter(r => r !== receita) : opcoes);
+  atualizarTopo();
   tipoCliente = sortear(CLIENTES.filter(c => c !== tipoCliente));
   colocados = []; mexido = 0; estado = 'ingredientes';
   despensa.classList.remove('descansa');
@@ -123,7 +132,8 @@ function novoCliente() {
 }
 
 function montarDespensa() {
-  const outros = embaralhar(Object.keys(ARTE.ingredientes).filter(i => !receita.ingredientes.includes(i))).slice(0, 5);
+  const vagas = Math.min(fase().extras, 8 - receita.ingredientes.length);
+  const outros = embaralhar(Object.keys(ARTE.ingredientes).filter(i => !receita.ingredientes.includes(i))).slice(0, vagas);
   const grade = despensa.querySelector('.grade');
   grade.innerHTML = embaralhar([...receita.ingredientes, ...outros])
     .map(i => `<button class="pote" data-i="${i}" aria-label="${NOMES[i]}">${ARTE.ingredientes[i]}</button>`).join('');
@@ -207,7 +217,8 @@ function acertou(pote, i) {
   const d = document.createElement('div');
   d.className = 'dentro';
   d.innerHTML = ARTE.ingredientes[i];
-  d.style.left = Math.max(0, Math.min(70, (colocados.length - 1) * 35 + Math.random() * 8 - 4)) + '%';
+  const passo = 70 / (receita.ingredientes.length - 1);
+  d.style.left = Math.max(0, Math.min(70, (colocados.length - 1) * passo + Math.random() * 8 - 4)) + '%';
   d.style.animationDelay = colocados.length * -.3 + 's';
   recipienteEl.querySelector('.conteudo').append(d);
   SOM.pop();
@@ -218,6 +229,7 @@ function acertou(pote, i) {
 }
 
 function errou(pote) {
+  erros++;
   SOM.erro();
   reanimar(pote, 'chacoalha');
   reanimar(clienteEl, 'nao');
@@ -297,15 +309,48 @@ async function comer() {
   coracoes(clienteEl, 6);
   SOM.pronto();
   servidos++;
-  $('#servidos').textContent = servidos;
+  atendidos++;
+  atualizarTopo();
   reanimar(topo.querySelector('.pilula'), 'pula');
-  const festa = servidos % 5 === 0;
-  falar(festa ? 'festa' : sortear(['comer-1', 'comer-2', 'comer-3']));
-  if (festa) confete();
-  await esperar(festa ? 2600 : 1900);
+  const acabou = atendidos >= fase().clientes;
+  falar(sortear(['comer-1', 'comer-2', 'comer-3']));
+  await esperar(1900);
   clienteEl.classList.add('sai');
   await esperar(750);
-  novoCliente();
+  if (acabou) fimDaFase(); else novoCliente();
+}
+
+// ---------- Fim da fase: estrelas e próxima fase ----------
+function fimDaFase() {
+  estado = 'parado';
+  const estrelas = erros === 0 ? 3 : erros <= 2 ? 2 : 1;
+  const ultima = faseN === FASES.length - 1;
+  const zerou = faseN === FASES.length - 2;
+  const recorde = JSON.parse(localStorage.getItem('cozinha-estrelas') || '{}');
+  recorde[faseN] = Math.max(recorde[faseN] || 0, estrelas);
+  localStorage.setItem('cozinha-estrelas', JSON.stringify(recorde));
+  if (!ultima) localStorage.setItem('cozinha-fase', faseN + 1);
+  confete();
+  SOM.pronto();
+  falar(zerou ? 'tudo-completo' : 'fase-completa');
+  const cartao = criar('interface', 'fim-fase', `<div class="cartao-fase">
+    <div class="titulo-fase">Fase ${faseN + 1} completa!</div>
+    <div class="estrelas">${[1, 2, 3].map(n => `<span class="${n <= estrelas ? 'ganhou' : ''}" style="animation-delay:${n * .25}s">★</span>`).join('')}</div>
+    <button class="btn-grande" id="proxima">${ultima ? '▶ Mais festa' : '▶ Próxima fase'}</button></div>`);
+  cartao.querySelector('#proxima').addEventListener('click', () => {
+    cartao.remove();
+    if (!ultima) faseN++;
+    comecarFase(!ultima);
+  });
+}
+
+function comecarFase(anunciar) {
+  atendidos = 0; erros = 0;
+  atualizarTopo();
+  const faixa = criar('interface', 'faixa-fase', `Fase ${faseN + 1}<small>${fase().nome}</small>`);
+  faixa.addEventListener('animationend', () => faixa.remove());
+  if (anunciar) falar('nova-fase');
+  setTimeout(novoCliente, anunciar ? 1600 : 900);
 }
 
 // ---------- Efeitos ----------
@@ -390,11 +435,14 @@ function dica() {
 // ---------- Abertura ----------
 const abertura = criar('interface', 'abertura',
   `<div class="logo">Cozinha<br>Fofinha</div><div class="mascote">${ARTE.clientes.coelho}</div>
-   <button class="btn-grande" id="jogar">▶ Jogar</button>`);
-$('#jogar').addEventListener('click', () => {
+   <button class="btn-grande" id="jogar">▶ Jogar · Fase ${faseN + 1}</button>
+   ${faseN > 0 ? '<button class="btn-texto" id="do-zero">Começar da fase 1</button>' : ''}`);
+function jogar() {
   audio ??= new (window.AudioContext || window.webkitAudioContext)();
   falar('comecar');
   abertura.classList.add('sai');
   setTimeout(() => abertura.remove(), 450);
-  novoCliente();
-});
+  comecarFase(false);
+}
+$('#jogar').addEventListener('click', jogar);
+$('#do-zero')?.addEventListener('click', () => { faseN = 0; localStorage.setItem('cozinha-fase', 0); jogar(); });

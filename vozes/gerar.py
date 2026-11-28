@@ -11,6 +11,16 @@ FALAS = {
     'pedido-sopa': 'Oi! Eu quero uma sopinha de legumes!',
     'pedido-panqueca': 'Oi! Eu quero panquecas!',
     'pedido-sanduiche': 'Oi! Eu quero um sanduíche!',
+    'pedido-suco': 'Oi! Eu quero um suco de frutas!',
+    'pedido-omelete': 'Oi! Eu quero uma omelete!',
+    'pedido-salada-verde': 'Oi! Eu quero uma salada verdinha!',
+    'pedido-milkshake': 'Oi! Eu quero um milkshake!',
+    'pedido-espetinho': 'Oi! Eu quero um espetinho de frutas!',
+    'pedido-pizza': 'Oi! Eu quero uma pizza!',
+    'pedido-cupcake': 'Oi! Eu quero um cupcake!',
+    'fase-completa': 'Uhuu! Fase completa! Você é demais!',
+    'nova-fase': 'Vamos para a próxima fase!',
+    'tudo-completo': 'Parabéns! Você terminou todas as fases! Agora é festa na cozinha!',
     'acerto-1': 'Isso!',
     'acerto-2': 'Muito bem!',
     'acerto-3': 'Boa!',
@@ -26,6 +36,8 @@ FALAS = {
 
 pasta = pathlib.Path(__file__).parent
 for nome, texto in FALAS.items():
+    if (pasta / f'{nome}.mp3').exists() and '--tudo' not in sys.argv:
+        continue  # só grava as falas novas (use --tudo para regravar todas)
     subprocess.run([sys.executable, '-m', 'edge_tts', '--voice', 'pt-BR-FranciscaNeural',
                     '--pitch=+45Hz', '--rate=+12%', '--text', texto,
                     '--write-media', str(pasta / f'{nome}.mp3')], check=True)

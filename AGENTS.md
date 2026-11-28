@@ -12,7 +12,9 @@ O site é publicado pelo GitHub Pages a partir da branch `main`, na raiz.
 
 - `index.html`: as 7 camadas 2D, de trás para a frente: `ceu`, `parede`, `cliente`, `moveis`, `objetos`, `efeitos` e `interface`.
 - `arte.js`: toda a arte em SVG (cenário, ingredientes, recipientes, pratos e clientes). Cada figura é um pedaço separado que pode se mexer.
-- `receitas.js`: as receitas (3 ingredientes + recipiente + prato) e a lista de clientes.
+- `receitas.js`: as receitas (3 ou 4 ingredientes + recipiente + prato), as `FASES` (pratos de cada fase, quantos clientes e quantos ingredientes de enfeite na despensa) e a lista de clientes.
+- `img/`: a arte em WebP, gerada no PC do Ranieri com `arte_ia/gerar.py` (ComfyUI + Flux Schnell na placa de vídeo, fundo recortado com rembg). Para uma peça nova, acrescente o prompt em `PECAS` e rode o script.
+- `android/`: casca Android (WebView, sem internet e sem anúncios). `gradlew assembleDebug` copia o jogo para dentro do app.
 - `jogo.js`: a lógica. `CENA`, no topo, tem a posição de cada objeto numa tela de 360 x 640: `[x, y, largura, altura]`.
 - `estilo.css`: o visual e as animações (piscar, balançar, respirar, entrar, sair, vapor, brilhos, corações, confete).
 - `vozes/`: as falas com voz de criança em MP3. Para mudar ou criar falas, edite `vozes/gerar.py` e rode `python vozes/gerar.py` (precisa de `pip install edge-tts`).
@@ -24,6 +26,7 @@ O estado vai de `ingredientes` para `mexer`, `servir` e `comendo`:
 2. A criança arrasta ou toca nos ingredientes da despensa. O errado volta para o lugar.
 3. Esfrega ou toca no recipiente para mexer, até encher o anel.
 4. Arrasta o prato pronto até o bichinho, que come, solta corações e vai embora. Aí chega o próximo.
+5. Quando atende todos os clientes da fase, ganha de 1 a 3 estrelas (3 sem nenhum erro) e passa para a próxima. A fase atual fica guardada no `localStorage` (`cozinha-fase`). A última fase se repete como modo festa.
 
 ## Regras
 
