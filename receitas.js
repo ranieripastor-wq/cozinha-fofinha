@@ -27,9 +27,9 @@ const RECEITAS = [
 // A última fase se repete para sempre (modo festa).
 const FASES = [
   { nome: 'Lanchinho', pratos: ['salada', 'sanduiche'], clientes: 3, extras: 1 },
-  { nome: 'Almoço quentinho', pratos: ['sopa', 'panqueca'], clientes: 3, extras: 3 },
-  { nome: 'Hora do suco', pratos: ['suco', 'salada', 'omelete'], clientes: 3, extras: 4 },
-  { nome: 'Hortinha', pratos: ['salada-verde', 'sopa', 'sanduiche'], clientes: 4, extras: 5 },
+  { nome: 'Almoço quentinho', pratos: ['sopa', 'panqueca'], clientes: 3, extras: 2 },
+  { nome: 'Hora do suco', pratos: ['suco', 'salada', 'omelete'], clientes: 3, extras: 3 },
+  { nome: 'Hortinha', pratos: ['salada-verde', 'sopa', 'sanduiche'], clientes: 4, extras: 4 },
   { nome: 'Sobremesas', pratos: ['milkshake', 'espetinho', 'panqueca'], clientes: 4, extras: 5 },
   { nome: 'Pizzaria', pratos: ['pizza', 'omelete', 'suco'], clientes: 4, extras: 4 },
   { nome: 'Confeitaria', pratos: ['cupcake', 'milkshake', 'pizza'], clientes: 4, extras: 4 },

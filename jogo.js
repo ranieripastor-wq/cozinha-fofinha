@@ -36,19 +36,56 @@ function criar(nomeCamada, classe, html, caixa) {
 // Reinicia uma animação CSS (para poder repetir o mesmo efeito).
 function reanimar(el, classe) { el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe); }
 
-// ---------- Som (gerado na hora, sem arquivos) e voz ----------
-let audio, somLigado = true, voz;
-function tom(freq, dur = .12, tipo = 'sine', vol = .15, atraso = 0, sobe = 1.5) {
-  if (!somLigado || !audio) return;
+// ---------- Som (gerado na hora, sem arquivos), música e voz ----------
+// Dois canais separados: efeitos (com a voz) e música. A música abaixa quando a criança ouve uma fala.
+const prefs = Object.assign({ efeitos: true, musica: true }, ler('cozinha-som', {}));
+let audio, canal = {}, voz, falando = false;
+const MUSICA = .5, MUSICA_NA_FALA = .15;
+function iniciarAudio() {
+  if (audio) return;
+  audio = new (window.AudioContext || window.webkitAudioContext)();
+  const mestre = audio.createDynamicsCompressor(); // evita estourar quando muita coisa toca junto
+  mestre.connect(audio.destination);
+  for (const nome of ['efeitos', 'musica']) { canal[nome] = audio.createGain(); canal[nome].connect(mestre); }
+  ajustarVolumes();
+  setInterval(tocarMusica, 100);
+}
+function ajustarVolumes() {
+  if (!audio) return;
+  const t = audio.currentTime;
+  canal.efeitos.gain.setTargetAtTime(prefs.efeitos ? 1 : 0, t, .05);
+  canal.musica.gain.setTargetAtTime(prefs.musica ? (falando ? MUSICA_NA_FALA : MUSICA) : 0, t, falando ? .08 : .4);
+}
+function tom(freq, dur = .12, tipo = 'sine', vol = .15, atraso = 0, sobe = 1.5, saida = canal.efeitos) {
+  if (!audio) return;
   const t = audio.currentTime + atraso, o = audio.createOscillator(), g = audio.createGain();
   o.type = tipo;
   o.frequency.setValueAtTime(freq, t);
   o.frequency.exponentialRampToValueAtTime(freq * sobe, t + dur);
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(.001, t + dur);
-  o.connect(g).connect(audio.destination);
+  o.connect(g).connect(saida);
   o.start(t); o.stop(t + dur);
 }
+// Musiquinha de caixinha de música, em loop (notas MIDI; null = pausa).
+const MELODIA = [72, 76, 79, 76, 74, 77, 81, 77, 72, 76, 79, 84, 79, 76, 74, null];
+const BAIXO = [48, null, null, null, 53, null, null, null, 55, null, null, null, 48, null, null, null];
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+let passo = 0, proximaNota = 0;
+function tocarMusica() {
+  if (audio.state !== 'running') return;
+  if (proximaNota < audio.currentTime) proximaNota = audio.currentTime + .05; // não despeja notas atrasadas
+  while (proximaNota < audio.currentTime + .3) {
+    const m = MELODIA[passo % 16], b = BAIXO[passo % 16], atraso = proximaNota - audio.currentTime;
+    if (m) tom(hz(m), .28, 'triangle', .05, atraso, 1.001, canal.musica);
+    if (b) tom(hz(b), 1.1, 'sine', .08, atraso, 1.001, canal.musica);
+    proximaNota += .3; passo++;
+  }
+}
+// App em segundo plano: silêncio total.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { audio?.suspend(); voz?.pause(); } else audio?.resume();
+});
 const SOM = {
   pop: () => tom(520, .14),
   erro: () => tom(260, .25, 'triangle', .12, 0, .6),
@@ -61,9 +98,35 @@ const SOM = {
 const vozes = {};
 function falar(chave) {
   if (voz) { voz.pause(); voz.currentTime = 0; }
-  if (!somLigado) return;
-  voz = vozes[chave] ??= new Audio(`vozes/${chave}.mp3`);
+  if (!prefs.efeitos) return;
+  if (!vozes[chave]) {
+    const a = vozes[chave] = new Audio(`vozes/${chave}.mp3`);
+    a.addEventListener('play', () => { falando = true; ajustarVolumes(); });
+    for (const ev of ['ended', 'pause']) a.addEventListener(ev, () => { falando = false; ajustarVolumes(); });
+  }
+  voz = vozes[chave];
   voz.play().catch(() => {});
+}
+
+// ---------- Salvamento: tudo fica no aparelho e sobrevive ao app fechar ----------
+function ler(chave, padrao) {
+  try { return JSON.parse(localStorage.getItem(chave)) ?? padrao; } catch { return padrao; }
+}
+function gravar(chave, valor) {
+  try { localStorage.setItem(chave, JSON.stringify(valor)); } catch { /* sem espaço: o jogo segue sem salvar */ }
+}
+
+// ---------- Tremidinha de tela (game-feel) ----------
+const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
+function tremer(forca) {
+  if (semMovimento.matches) return;
+  const q = [];
+  for (let k = 0; k <= 6; k++) {
+    const f = forca * (1 - k / 6) ** 2; // trauma: forte no começo e some depressa
+    q.push({ transform: `translate(${(Math.random() - .5) * 2 * f}cqw, ${(Math.random() - .5) * 2 * f}cqw) scale(1.03)` });
+  }
+  q.push({ transform: 'none' });
+  for (const n of ['parede', 'luz', 'cliente', 'moveis', 'objetos']) camada(n).animate(q, { duration: 320, easing: 'linear' });
 }
 
 // ---------- Montagem da cena (camadas fixas) ----------
@@ -75,17 +138,28 @@ criar('objetos', 'vaso', ARTE.vaso, CENA.vaso);
 
 const topo = criar('interface', 'topo',
   `<div class="pilula"></div>
-   <button class="redondo" id="som" aria-label="Desligar som">🔊</button>`, CENA.topo);
+   <div class="botoes"><button class="redondo" id="musica"></button><button class="redondo" id="som"></button></div>`, CENA.topo);
 const pedido = criar('interface', 'pedido escondido', '', CENA.pedido);
 const despensa = criar('interface', 'despensa', '<div class="aba">🧺 Despensa</div><div class="grade"></div>', CENA.despensa);
 const anel = criar('interface', 'anel escondido', ARTE.anel, CENA.anel);
 
-$('#som').addEventListener('click', e => {
-  somLigado = !somLigado;
-  e.currentTarget.textContent = somLigado ? '🔊' : '🔇';
-  e.currentTarget.setAttribute('aria-label', somLigado ? 'Desligar som' : 'Ligar som');
-  if (!somLigado) voz?.pause();
+const BOTOES_SOM = { som: ['efeitos', '🔊', '🔇', 'sons e vozes'], musica: ['musica', '🎵', '🎵', 'música'] };
+function mostrarBotoesSom() {
+  for (const [id, [chave, liga, desliga, nome]] of Object.entries(BOTOES_SOM)) {
+    const b = $('#' + id);
+    b.textContent = prefs[chave] ? liga : desliga;
+    b.classList.toggle('desligado', !prefs[chave]);
+    b.setAttribute('aria-label', (prefs[chave] ? 'Desligar ' : 'Ligar ') + nome);
+  }
+}
+for (const [id, [chave]] of Object.entries(BOTOES_SOM)) $('#' + id).addEventListener('click', () => {
+  prefs[chave] = !prefs[chave];
+  if (!prefs.efeitos) voz?.pause();
+  gravar('cozinha-som', prefs);
+  mostrarBotoesSom();
+  ajustarVolumes();
 });
+mostrarBotoesSom();
 
 // ---------- Estado do jogo ----------
 // estado: 'parado' -> 'ingredientes' -> 'mexer' -> 'servir' -> 'comendo'
@@ -93,8 +167,12 @@ let estado = 'parado', receita, tipoCliente, clienteEl, recipienteEl, colherEl, 
 let colocados = [], mexido = 0, servidos = 0, apertado = false, ultimoPonto, ultimoVapor = 0;
 // Fase atual (guardada no aparelho), pedidos atendidos e erros nesta fase.
 let faseN = Math.min(Number(localStorage.getItem('cozinha-fase')) || 0, FASES.length - 1);
-let atendidos = 0, erros = 0;
 const fase = () => FASES[faseN];
+// O meio da fase também fica salvo: se o app fechar, a criança volta com os pedidos já feitos.
+const meio = ler('cozinha-meio', null);
+const continua = meio?.fase === faseN && meio.atendidos < fase().clientes;
+let atendidos = continua ? meio.atendidos : 0, erros = continua ? meio.erros : 0, errosNoPedido = 0;
+const salvarMeio = () => gravar('cozinha-meio', { fase: faseN, atendidos, erros });
 
 function atualizarTopo() {
   const f = fase();
@@ -108,7 +186,7 @@ function novoCliente() {
   receita = sortear(opcoes.length > 1 ? opcoes.filter(r => r !== receita) : opcoes);
   atualizarTopo();
   tipoCliente = sortear(CLIENTES.filter(c => c !== tipoCliente));
-  colocados = []; mexido = 0; estado = 'ingredientes';
+  colocados = []; mexido = 0; errosNoPedido = 0; estado = 'ingredientes';
   despensa.classList.remove('descansa');
 
   camada('cliente').innerHTML = '';
@@ -219,9 +297,11 @@ function acertou(pote, i) {
   d.innerHTML = ARTE.ingredientes[i];
   const passo = 70 / (receita.ingredientes.length - 1);
   d.style.left = Math.max(0, Math.min(70, (colocados.length - 1) * passo + Math.random() * 8 - 4)) + '%';
-  d.style.animationDelay = colocados.length * -.3 + 's';
+  d.style.setProperty('--atraso', colocados.length * -.3 + 's');
   recipienteEl.querySelector('.conteudo').append(d);
+  despensa.querySelector('.pote.ajuda')?.classList.remove('ajuda');
   SOM.pop();
+  tremer(.35);
   brilhos(recipienteEl, 4);
   reanimar(recipienteEl, 'feliz');
   if (colocados.length === receita.ingredientes.length) setTimeout(comecarMexer, 500);
@@ -229,11 +309,20 @@ function acertou(pote, i) {
 }
 
 function errou(pote) {
-  erros++;
+  erros++; errosNoPedido++;
+  salvarMeio();
   SOM.erro();
+  tremer(1.2);
   reanimar(pote, 'chacoalha');
   reanimar(clienteEl, 'nao');
   falar('erro');
+  // Duas tentativas erradas: o pote certo pisca e a mãozinha mostra o caminho, para ninguém travar.
+  if (errosNoPedido >= 2) {
+    const falta = receita.ingredientes.find(i => !colocados.includes(i));
+    despensa.querySelector(`.pote[data-i="${falta}"]`).classList.add('ajuda');
+    clearTimeout(timerDica);
+    timerDica = setTimeout(dica, 900);
+  }
 }
 
 // ---------- Mexer ----------
@@ -281,6 +370,7 @@ function ficouPronto() {
   recipienteEl.classList.remove('mexer');
   recipienteEl.classList.add('some');
   SOM.pronto();
+  tremer(.6);
   brilhos(recipienteEl, 8);
   pratoEl = criar('objetos', 'prato', ARTE.pratos[receita.prato], CENA.prato);
   pratoEl.tabIndex = 0;
@@ -313,6 +403,7 @@ async function comer() {
   atualizarTopo();
   reanimar(topo.querySelector('.pilula'), 'pula');
   const acabou = atendidos >= fase().clientes;
+  if (!acabou) salvarMeio();
   falar(sortear(['comer-1', 'comer-2', 'comer-3']));
   await esperar(1900);
   clienteEl.classList.add('sai');
@@ -330,6 +421,7 @@ function fimDaFase() {
   recorde[faseN] = Math.max(recorde[faseN] || 0, estrelas);
   localStorage.setItem('cozinha-estrelas', JSON.stringify(recorde));
   if (!ultima) localStorage.setItem('cozinha-fase', faseN + 1);
+  gravar('cozinha-meio', { fase: ultima ? faseN : faseN + 1, atendidos: 0, erros: 0 });
   confete();
   SOM.pronto();
   falar(zerou ? 'tudo-completo' : 'fase-completa');
@@ -344,8 +436,8 @@ function fimDaFase() {
   });
 }
 
-function comecarFase(anunciar) {
-  atendidos = 0; erros = 0;
+function comecarFase(anunciar, continuar = false) {
+  if (!continuar) { atendidos = 0; erros = 0; }
   atualizarTopo();
   const faixa = criar('interface', 'faixa-fase', `Fase ${faseN + 1}<small>${fase().nome}</small>`);
   faixa.addEventListener('animationend', () => faixa.remove());
@@ -437,12 +529,12 @@ const abertura = criar('interface', 'abertura',
   `<div class="logo">Cozinha<br>Fofinha</div><div class="mascote">${ARTE.clientes.coelho}</div>
    <button class="btn-grande" id="jogar">▶ Jogar · Fase ${faseN + 1}</button>
    ${faseN > 0 ? '<button class="btn-texto" id="do-zero">Começar da fase 1</button>' : ''}`);
-function jogar() {
-  audio ??= new (window.AudioContext || window.webkitAudioContext)();
+function jogar(continuar = true) {
+  iniciarAudio();
   falar('comecar');
   abertura.classList.add('sai');
   setTimeout(() => abertura.remove(), 450);
-  comecarFase(false);
+  comecarFase(false, continuar);
 }
-$('#jogar').addEventListener('click', jogar);
-$('#do-zero')?.addEventListener('click', () => { faseN = 0; localStorage.setItem('cozinha-fase', 0); jogar(); });
+$('#jogar').addEventListener('click', () => jogar());
+$('#do-zero')?.addEventListener('click', () => { faseN = 0; localStorage.setItem('cozinha-fase', 0); jogar(false); });
