@@ -48,3 +48,18 @@ const FASES = [
 ];
 
 const CLIENTES = ['coelho', 'gato', 'urso'];
+
+// Como cada ingrediente cai na panela: derrama (líquido ou pó), quebra (ovo), picado (pedacinhos) ou inteiro.
+// Nos picados, as cores são [miolo, casca] e a forma é disco, cubo ou folha.
+const QUEDA = {
+  leite: { derrama: '#fffaf2' }, farinha: { derrama: '#fbf1df', po: true },
+  ovo: { quebra: true },
+  cenoura: { pica: ['#ffb066', '#ff7f1f'], forma: 'disco' }, tomate: { pica: ['#ff8a6e', '#e3372a'], forma: 'disco' },
+  batata: { pica: ['#fbe6a8', '#e9c46a'], forma: 'cubo' }, cogumelo: { pica: ['#f6ead9', '#c98a5e'], forma: 'disco' },
+  alface: { pica: ['#c4ec9d', '#6cc24a'], forma: 'folha' }, maca: { pica: ['#fbefc4', '#e94b4b'], forma: 'cubo' },
+  banana: { pica: ['#fff5cf', '#f7d96b'], forma: 'disco' }, morango: { pica: ['#ff97a3', '#ff4a62'], forma: 'disco' },
+  queijo: { pica: ['#ffe88a', '#ffd23a'], forma: 'cubo' }, pao: { pica: ['#f7dca8', '#d9984a'], forma: 'cubo' },
+  laranja: { pica: ['#ffd08a', '#ff9a1f'], forma: 'disco' }, uva: { pica: ['#b98ae6', '#7a3fc0'], forma: 'disco' },
+  massa: {},
+};
+const CHEIO = 8; // porções até a panela encher

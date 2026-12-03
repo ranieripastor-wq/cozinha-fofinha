@@ -109,6 +109,7 @@ const SOM = {
   erro: () => tom(260, .25, 'triangle', .12, 0, .6),
   mexe: () => tom(300 + Math.random() * 120, .06, 'sine', .05),
   pronto: () => [523, 659, 784, 1046].forEach((f, i) => tom(f, .18, 'sine', .12, i * .09, 1.02)),
+  derrama: () => [0, .12, .24, .36, .5].forEach(a => tom(700 + Math.random() * 300, .1, 'sine', .04, a, .6)),
   nham: () => [0, .2, .4].forEach(a => tom(170, .1, 'square', .04, a, 1.3)),
 };
 
@@ -182,9 +183,14 @@ mostrarBotoesSom();
 // ---------- Estado do jogo ----------
 // estado: 'parado' -> 'ingredientes' -> 'mexer' -> 'servir' -> 'comendo'
 let estado = 'parado', receita, tipoCliente, clienteEl, recipienteEl, colherEl, pratoEl;
-let colocados = [], mexido = 0, servidos = 0, apertado = false, ultimoPonto, ultimoVapor = 0;
+let colocados = [], porcoes = 0, mexido = 0, servidos = 0, apertado = false, ultimoPonto, ultimoVapor = 0;
 // Fase atual (guardada no aparelho), pedidos atendidos e erros nesta fase.
-let faseN = Math.min(Number(localStorage.getItem('cozinha-fase')) || 0, FASES.length - 1);
+// Compra única "Cozinha completa": as GRATIS primeiras fases são livres; o resto libera pela Google Play (android/Loja.java).
+const GRATIS = 4;
+let completa = ler('cozinha-completa', false);
+const faseSalva = () => Math.min(Number(localStorage.getItem('cozinha-fase')) || 0, FASES.length - 1);
+const limiteDeFase = () => completa ? FASES.length - 1 : GRATIS - 1;
+let faseN = Math.min(faseSalva(), limiteDeFase());
 const fase = () => FASES[faseN];
 // O meio da fase também fica salvo: se o app fechar, a criança volta com os pedidos já feitos.
 const meio = ler('cozinha-meio', null);
@@ -204,7 +210,7 @@ function novoCliente() {
   receita = sortear(opcoes.length > 1 ? opcoes.filter(r => r !== receita) : opcoes);
   atualizarTopo();
   tipoCliente = sortear(CLIENTES.filter(c => c !== tipoCliente));
-  colocados = []; mexido = 0; errosNoPedido = 0; chamou = null; estado = 'ingredientes';
+  colocados = []; porcoes = 0; mexido = 0; errosNoPedido = 0; chamou = null; estado = 'ingredientes';
   despensa.classList.remove('descansa');
 
   camada('cliente').innerHTML = '';
@@ -218,6 +224,7 @@ function novoCliente() {
   recipienteEl.addEventListener('pointerdown', e => {
     if (estado !== 'mexer') return;
     apertado = true; ultimoPonto = [e.clientX, e.clientY];
+    moverColher(e.clientX, e.clientY);
     mexer(.08);
   });
 
@@ -225,6 +232,7 @@ function novoCliente() {
     receita.ingredientes.map(i => `<div class="item" data-i="${i}">${ARTE.ingredientes[i]}<span class="ok">✓</span></div>`).join('')}</div>`;
   montarDespensa();
   setTimeout(() => { pedido.classList.remove('escondido'); falar('pedido-' + receita.prato); }, 800);
+  setTimeout(() => { if (estado === 'ingredientes' && !colocados.length) pedir(); }, 3600);
   reiniciarDica();
 }
 
@@ -300,34 +308,85 @@ function voarPara(el, destino, escala, arco = 1) {
 // ---------- Ingredientes ----------
 function pegarIngrediente(e, pote) {
   const i = pote.dataset.i;
-  if (estado !== 'ingredientes' || colocados.includes(i) || pote.classList.contains('pegando')) return;
+  if (!podeColocar() || pote.classList.contains('pegando')) return;
   arrastar(e, pote, ARTE.ingredientes[i], recipienteEl, () => {
-    if (estado !== 'ingredientes') return false;
+    if (!podeColocar()) return false;
     if (!receita.ingredientes.includes(i)) { errou(pote); return false; }
     acertou(pote, i);
     return true;
   });
 }
 
+// Pode pôr ingrediente enquanto a panela não encheu e ninguém começou a mexer.
+const podeColocar = () => (estado === 'ingredientes' || (estado === 'mexer' && mexido === 0)) && porcoes < CHEIO;
+const faltando = () => receita.ingredientes.find(i => !colocados.includes(i));
+// O bichinho pede o próximo ingrediente pelo nome, e ele pulsa no balão do pedido.
+function pedir(prefixo = 'pega') {
+  const i = faltando();
+  pedido.querySelectorAll('.item').forEach(el => el.classList.toggle('pedindo', el.dataset.i === i));
+  if (i) { falar(`${prefixo}-${i}`); reanimar(clienteEl, 'oba'); }
+  return i;
+}
+
 function acertou(pote, i) {
-  colocados.push(i);
-  pote.classList.add('usado');
+  const primeira = !colocados.includes(i);
+  if (primeira) colocados.push(i);
+  porcoes++;
   pedido.querySelector(`.item[data-i="${i}"]`).classList.add('feito');
-  const d = document.createElement('div');
-  d.className = 'dentro';
-  d.innerHTML = ARTE.ingredientes[i];
-  const passo = 70 / (receita.ingredientes.length - 1);
-  d.style.left = Math.max(0, Math.min(70, (colocados.length - 1) * passo + Math.random() * 8 - 4)) + '%';
-  d.style.setProperty('--atraso', colocados.length * -.3 + 's');
-  recipienteEl.querySelector('.conteudo').append(d);
+  cairNaPanela(i);
   despensa.querySelector('.pote.ajuda')?.classList.remove('ajuda');
   SOM.pop();
   tremer(.35);
   brilhos(recipienteEl, 4);
   reanimar(recipienteEl, 'feliz');
   reanimar(clienteEl, 'oba');
-  if (colocados.length === receita.ingredientes.length) setTimeout(comecarMexer, 500);
+  if (porcoes >= CHEIO) { despensa.classList.add('descansa'); if (estado !== 'mexer') comecarMexer(); falar('cheio'); }
+  else if (faltando()) pedir('agora');
+  else if (estado !== 'mexer') { pedir(); comecarMexer(); falar('mais'); }
   else falar(sortear(['acerto-1', 'acerto-2', 'acerto-3', 'acerto-4']));
+}
+
+// ---------- Como cada coisa cai na panela ----------
+function cairNaPanela(i) {
+  const q = QUEDA[i] || {}, conteudo = recipienteEl.querySelector('.conteudo');
+  const nivel = Math.min(1, porcoes / CHEIO); // a pilha sobe a cada porção
+  if (q.derrama) return derramar(i, q);
+  if (q.quebra) return pedacos(conteudo, nivel, 1, 'gema', ['#ffc928', '#fff7e6']);
+  if (q.pica) return pedacos(conteudo, nivel, 5, q.forma, q.pica);
+  const d = document.createElement('div'); // inteiro (massa)
+  d.className = 'dentro';
+  d.innerHTML = ARTE.ingredientes[i];
+  d.style.left = 10 + Math.random() * 55 + '%';
+  d.style.bottom = nivel * 30 + '%';
+  conteudo.append(d);
+}
+function pedacos(conteudo, nivel, n, forma, [miolo, casca]) {
+  for (let k = 0; k < n; k++) {
+    const p = document.createElement('i');
+    p.className = 'pedaco ' + forma;
+    p.style.background = `radial-gradient(circle at 45% 40%, ${miolo} 45%, ${casca} 75%)`;
+    p.style.left = 14 + Math.random() * 62 + '%';
+    p.style.bottom = Math.max(0, nivel * 40 + (Math.random() - .5) * 14) + '%';
+    p.style.rotate = Math.random() * 360 + 'deg';
+    p.style.animationDelay = k * .06 + 's';
+    conteudo.append(p);
+  }
+}
+// Leite e farinha: a caixa vira em cima da panela e o líquido (ou o pó) escorre.
+function derramar(i, q) {
+  const c = centro(recipienteEl);
+  const caixa = particula('despejo', ARTE.ingredientes[i], c.x - 1, c.y - 33);
+  const jorro = particula('jorro' + (q.po ? ' po' : ''), '', c.x - 2.2, c.y - 16);
+  jorro.style.setProperty('--cor', q.derrama);
+  jorro.style.height = 16 + c.h * .3 + 'cqw';
+  SOM.derrama?.();
+  const caldo = recipienteEl.querySelector('.caldo') ||
+    recipienteEl.querySelector('.conteudo').appendChild(Object.assign(document.createElement('div'), { className: 'caldo' }));
+  setTimeout(() => {
+    caldo.style.background = q.derrama;
+    caldo.style.height = Math.min(70, 22 + porcoes * 6) + '%';
+  }, 450);
+  return caixa;
 }
 
 function errou(pote) {
@@ -338,10 +397,11 @@ function errou(pote) {
   reanimar(pote, 'chacoalha');
   reanimar(clienteEl, 'nao');
   falar('erro');
+  setTimeout(() => { if (estado === 'ingredientes') pedir(); }, 2200);
   // Duas tentativas erradas: o pote certo pisca e a mãozinha mostra o caminho, para ninguém travar.
   if (errosNoPedido >= 2) {
-    const falta = receita.ingredientes.find(i => !colocados.includes(i));
-    despensa.querySelector(`.pote[data-i="${falta}"]`).classList.add('ajuda');
+    const falta = faltando();
+    if (falta) despensa.querySelector(`.pote[data-i="${falta}"]`).classList.add('ajuda');
     clearTimeout(timerDica);
     timerDica = setTimeout(dica, 900);
   }
@@ -350,8 +410,6 @@ function errou(pote) {
 // ---------- Mexer ----------
 function comecarMexer() {
   estado = 'mexer';
-  despensa.classList.add('descansa');
-  falar('mexe');
   colherEl = criar('objetos', 'colher', ARTE.colher, CENA.colher);
   anel.classList.remove('escondido');
   atualizarAnel();
@@ -365,13 +423,27 @@ addEventListener('pointermove', e => {
   if (!apertado || estado !== 'mexer') return;
   const d = Math.hypot(e.clientX - ultimoPonto[0], e.clientY - ultimoPonto[1]);
   ultimoPonto = [e.clientX, e.clientY];
+  moverColher(e.clientX, e.clientY);
   mexer(d / palco.clientWidth * .45);
 });
 addEventListener('pointerup', () => { apertado = false; colherEl?.classList.remove('gira'); });
+// A colher acompanha o dedo, presa dentro da boca da panela, e inclina para o lado em que anda.
+function moverColher(x, y) {
+  if (!colherEl) return;
+  const r = recipienteEl.getBoundingClientRect(), rx = r.width * .3, ry = r.height * .14;
+  let dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height * .22);
+  const fora = Math.hypot(dx / rx, dy / ry);
+  if (fora > 1) { dx /= fora; dy /= fora; }
+  const p = palco.clientWidth / 100;
+  colherEl.classList.add('segue');
+  colherEl.style.translate = `${dx / p}cqw ${dy / p}cqw`;
+  colherEl.style.rotate = dx / rx * 28 + 'deg';
+}
 
 function mexer(quanto) {
+  if (mexido === 0) despensa.classList.add('descansa');
   mexido = Math.min(1, mexido + quanto);
-  colherEl.classList.add('gira');
+  if (!colherEl.classList.contains('segue')) colherEl.classList.add('gira');
   atualizarAnel();
   const agora = performance.now();
   if (agora - ultimoVapor > 180) {
@@ -553,6 +625,7 @@ function fimDaFase() {
   estado = 'parado';
   const estrelas = erros === 0 ? 3 : erros <= 2 ? 2 : 1;
   const ultima = faseN === FASES.length - 1;
+  const trancada = !ultima && faseN + 1 > limiteDeFase();
   const zerou = faseN === FASES.length - 2;
   const recorde = JSON.parse(localStorage.getItem('cozinha-estrelas') || '{}');
   recorde[faseN] = Math.max(recorde[faseN] || 0, estrelas);
@@ -565,12 +638,14 @@ function fimDaFase() {
   const cartao = criar('interface', 'fim-fase', `<div class="cartao-fase">
     <div class="titulo-fase">Fase ${faseN + 1} completa!</div>
     <div class="estrelas">${[1, 2, 3].map(n => `<span class="${n <= estrelas ? 'ganhou' : ''}" style="animation-delay:${n * .25}s">★</span>`).join('')}</div>
-    <button class="btn-grande" id="proxima">${ultima ? '▶ Mais festa' : '▶ Próxima fase'}</button></div>`);
+    <button class="btn-grande" id="proxima">${ultima ? '▶ Mais festa' : trancada ? '▶ Jogar de novo' : '▶ Próxima fase'}</button>
+    ${trancada ? '<button class="btn-texto" id="mais-fases">👪 Mais fases</button>' : ''}</div>`);
   cartao.querySelector('#proxima').addEventListener('click', () => {
     cartao.remove();
-    if (!ultima) faseN++;
-    comecarFase(!ultima);
+    if (!ultima && !trancada) faseN++;
+    comecarFase(!ultima && !trancada);
   });
+  cartao.querySelector('#mais-fases')?.addEventListener('click', () => portaDosPais(telaCompra));
 }
 
 function comecarFase(anunciar, continuar = false) {
@@ -657,13 +732,13 @@ function olharPara(x) {
 function dica() {
   let de, para;
   if (estado === 'ingredientes') {
-    const falta = receita.ingredientes.find(i => !colocados.includes(i));
-    de = despensa.querySelector(`.pote[data-i="${falta}"]`); para = recipienteEl;
+    de = despensa.querySelector(`.pote[data-i="${faltando()}"]`); para = recipienteEl;
   } else if (estado === 'mexer') { de = para = recipienteEl; }
   else if (estado === 'servir') { de = pratoEl; para = clienteEl; }
   else if (lava && LAVA_DICA[estado]) [de, para] = LAVA_DICA[estado]().map(n => lava.querySelector('.' + n));
   if (!de) return;
-  if (chamou !== estado) { chamou = estado; falar(sortear(['chamar-1', 'chamar-2', 'chamar-3'])); reanimar(clienteEl, 'oba'); }
+  if (estado === 'ingredientes') pedir();
+  else if (chamou !== estado) { chamou = estado; falar(sortear(['chamar-1', 'chamar-2', 'chamar-3'])); reanimar(clienteEl, 'oba'); }
   const p = palco.getBoundingClientRect();
   const ponto = el => { const r = el.getBoundingClientRect(); return [r.left - p.left + r.width / 2, r.top - p.top + r.height / 2]; };
   const [x1, y1] = ponto(de), [x2, y2] = ponto(para);
@@ -753,6 +828,8 @@ function abrirAreaDosPais() {
     <div class="linha"><span>Tempo por dia</span><div class="opcoes">${LIMITES.map(m =>
       `<button data-m="${m}" class="${(prefs.limite || 0) === m ? 'ativo' : ''}">${m ? m + ' min' : 'Livre'}</button>`).join('')}</div></div>
     <p class="nota">Hoje: ${min} min de jogo.</p>
+    ${completa ? '<p class="nota">✓ Cozinha completa: todas as fases liberadas.</p>'
+      : `<button class="btn-texto" id="p-comprar">Liberar as ${FASES.length - GRATIS} fases da Cozinha completa</button>`}
     <button class="btn-texto" id="p-zero">Recomeçar da fase 1</button>
     <p class="nota">Sem anúncios, sem compras escondidas e sem coleta de dados. Tudo fica só neste aparelho.</p>
     <button class="btn-grande fechar">Pronto</button>`);
@@ -764,6 +841,7 @@ function abrirAreaDosPais() {
     prefs.limite = Number(e.target.dataset.m); gravar('cozinha-som', prefs);
     j.querySelectorAll('.opcoes button').forEach(b => b.classList.toggle('ativo', b === e.target));
   });
+  j.querySelector('#p-comprar')?.addEventListener('click', () => { j.remove(); telaCompra(); });
   j.querySelector('#p-zero').addEventListener('click', e => {
     if (e.target.dataset.certeza) {
       for (const k of ['cozinha-fase', 'cozinha-meio', 'cozinha-estrelas']) localStorage.removeItem(k);
@@ -773,6 +851,47 @@ function abrirAreaDosPais() {
   });
   return j;
 }
+
+// Tela de compra: só abre depois da porta dos pais. Texto para o adulto, sem pressão na criança.
+function telaCompra() {
+  const preco = window.Loja?.preco?.() || '';
+  const j = janela(`<div class="titulo-pais">Cozinha completa</div>
+    <p class="nota">Libera as fases ${GRATIS + 1} a ${FASES.length}, com todas as receitas e a festa na cozinha.
+    Pagamento único, sem assinatura e sem anúncios. Vale também em outros aparelhos com a mesma conta Google.</p>
+    ${window.Loja ? `<button class="btn-grande" id="c-comprar">${preco ? 'Comprar por ' + preco : 'Comprar'}</button>`
+      : '<p class="nota">A compra é feita no app da Google Play.</p>'}
+    <p class="nota" id="c-aviso"></p>
+    <button class="btn-texto fechar">Agora não</button>`);
+  j.querySelector('#c-comprar')?.addEventListener('click', () => {
+    if (!window.Loja.comprar()) j.querySelector('#c-aviso').textContent = 'A loja não respondeu. Confira a internet e tente de novo.';
+  });
+}
+// Chamado pelo app Android (Loja.java) ao abrir e depois de uma compra.
+window.lojaEstado = liberada => {
+  const antes = completa;
+  completa = !!liberada;
+  gravar('cozinha-completa', completa);
+  if (completa && !antes) {
+    document.querySelectorAll('.janela').forEach(j => j.remove());
+    if (estado === 'parado' && document.querySelector('.abertura')) {
+      faseN = Math.min(faseSalva(), limiteDeFase());
+      $('#jogar').textContent = `▶ Jogar · Fase ${faseN + 1}`;
+    } else {
+      confete(); falar('obrigado-compra');
+      // quem estava no cartão de "Jogar de novo" já pode seguir
+      document.querySelector('#mais-fases')?.remove();
+      const prox = document.querySelector('#proxima');
+      if (prox && prox.textContent.includes('de novo')) {
+        prox.textContent = '▶ Próxima fase';
+        prox.replaceWith(prox.cloneNode(true));
+        document.querySelector('#proxima').addEventListener('click', () => {
+          document.querySelector('.fim-fase')?.remove(); faseN++; comecarFase(true);
+        });
+      }
+    }
+  }
+  if (!completa && antes && faseN > limiteDeFase() && estado === 'parado') faseN = limiteDeFase(); // reembolso
+};
 
 function descansar() {
   jogando = false;

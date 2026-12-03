@@ -43,3 +43,9 @@ Botão 👪 Pais na abertura, atrás de uma conta de multiplicar. Lá ficam mús
 
 ## Lavar a louça
 No fim de cada fase (`lavarLouca` em jogo.js): ligar a torneira, esfregar com a esponja, levar o prato na água, fechar a torneira (ensina a economizar água) e pôr no escorredor. Posições em `PIA`.
+
+## Ingredientes e panela
+Cada ingrediente pode ir várias vezes até `CHEIO` porções (receitas.js). `QUEDA` diz como cai: derrama (leite, farinha: a caixa vira e escorre), quebra (ovo), picado (pedacinhos coloridos) ou inteiro. O bichinho pede o que falta pelo nome (vozes `pega-*` e `agora-*`). A colher segue o dedo dentro da boca da panela (`moverColher`).
+
+## Compra única
+`GRATIS` = 4 fases livres. O resto libera com o produto `cozinha_completa` da Google Play (android/.../Loja.java, Billing 9.1.0), sempre atrás da porta dos pais. O jogo recebe `lojaEstado(true|false)`. No site não há compra.

@@ -18,6 +18,7 @@ public final class MainActivity extends Activity {
     private static long ultimaQueda; // static: o recreate() cria outra Activity
     private static final String ORIGIN = "appassets.androidplatform.net";
     private WebView web;
+    private Loja loja;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -63,6 +64,8 @@ public final class MainActivity extends Activity {
                 ultimaQueda = agora; return true;
             }
         });
+        loja = new Loja(this, web);
+        web.addJavascriptInterface(loja, "Loja"); // só o jogo local roda aqui: nenhum link de fora carrega
         web.loadUrl("https://" + ORIGIN + "/assets/app/index.html");
     }
 
@@ -75,6 +78,6 @@ public final class MainActivity extends Activity {
             .setPositiveButton("Sair", (d, w) -> finish()).setNegativeButton("Ficar", null).show();
     }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
-    @Override protected void onDestroy() { if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); if (loja != null) loja.conferirCompras(); }
+    @Override protected void onDestroy() { if (loja != null) loja.fechar(); if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
 }
