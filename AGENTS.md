@@ -40,3 +40,6 @@ O estado vai de `ingredientes` para `mexer`, `servir` e `comendo`:
 ## Área dos pais
 Botão 👪 Pais na abertura, atrás de uma conta de multiplicar. Lá ficam música, sons, limite de tempo por dia (tela 'Hora de descansar') e recomeçar da fase 1. Compras, links externos e configurações sempre atrás dessa porta.
 
+
+## Lavar a louça
+No fim de cada fase (`lavarLouca` em jogo.js): ligar a torneira, esfregar com a esponja, levar o prato na água, fechar a torneira (ensina a economizar água) e pôr no escorredor. Posições em `PIA`.

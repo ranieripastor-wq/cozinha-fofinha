@@ -202,6 +202,33 @@ img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-ev
 }
 .btn-grande:active { transform: translateY(1cqw); box-shadow: 0 .6cqw 0 #e46c88; }
 
+/* ---------- Lavar a louça ---------- */
+.despensa.fora { transform: translateY(120%); transition: transform .4s; }
+.despensa { transition: transform .4s; }
+.lavar { inset: 0; pointer-events: auto; animation: aparecer-fundo .4s both; }
+.lavar > * { position: absolute; }
+.lavar > img { inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(.8cqw); }
+.lavar .vidro { inset: 0; background: #fbefe4aa; }
+@keyframes aparecer-fundo { from { opacity: 0; } }
+.lavar .torneira { cursor: pointer; transform-origin: 30% 80%; }
+.lavar .torneira:active { scale: .96; }
+.lavar .agua { transform-origin: 50% 0; transform: scaleY(0); transition: transform .3s;
+  background: linear-gradient(90deg, #a9dcffaa, #e8f6ffee, #a9dcffaa); border-radius: 0 0 3cqw 3cqw;
+  background-size: 100% 30%; animation: correr .3s linear infinite; }
+.lavar.aberta .agua { transform: scaleY(1); }
+@keyframes correr { from { background-position: 0 0; } to { background-position: 0 100%; } }
+.lavar .prato { cursor: grab; touch-action: none; animation: aparecer .4s cubic-bezier(.3, 1.6, .5, 1) both; }
+.lavar .prato.pegando { opacity: .3; }
+.sujeira, .espuma { position: absolute; inset: 0; pointer-events: none; }
+.sujeira i { position: absolute; width: 22%; aspect-ratio: 1.3; border-radius: 50%; background: #b77b4c; opacity: calc(var(--sujo) * .75); filter: blur(.3cqw); }
+.espuma b { position: absolute; width: 16%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #e3f3ffcc 60%, #bfe3ff88);
+  opacity: var(--espuma); transition: opacity .3s; }
+.lavar .esponja { cursor: grab; touch-action: none; z-index: 2; transition: translate .25s; }
+.lavar .esponja.na-mao { transition: none; scale: 1.15; }
+.lavar .bicho .corpo { width: 100%; height: 100%; position: relative; transform-origin: 50% 100%; animation: respirar 2.6s ease-in-out infinite; }
+.lavar .bicho.oba .corpo { animation: pular .4s ease-out; }
+.escorredor .seco { position: absolute; bottom: 30%; width: 34%; height: 50%; animation: cair .45s ease-out both; }
+
 /* ---------- Área dos pais e descanso ---------- */
 .janela, .descanso { z-index: 11; }
 .btn-pais { position: absolute; right: 4cqw; bottom: 5cqw; background: #fffaf3; border: .6cqw solid #f1d9c2; border-radius: 99px;

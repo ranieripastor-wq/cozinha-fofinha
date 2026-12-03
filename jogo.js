@@ -93,6 +93,17 @@ function tocarMusica() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { audio?.suspend(); voz?.pause(); } else audio?.resume();
 });
+let aguaSom;
+function agua(ligar) {
+  if (!audio) return;
+  if (!ligar) { aguaSom?.stop(); aguaSom = null; return; }
+  const buf = audio.createBuffer(1, audio.sampleRate, audio.sampleRate), d = buf.getChannelData(0);
+  for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+  aguaSom = audio.createBufferSource(); aguaSom.buffer = buf; aguaSom.loop = true;
+  const f = audio.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+  const g = audio.createGain(); g.gain.value = .05;
+  aguaSom.connect(f).connect(g).connect(canal.efeitos); aguaSom.start();
+}
 const SOM = {
   pop: () => tom(520, .14),
   erro: () => tom(260, .25, 'triangle', .12, 0, .6),
@@ -420,7 +431,121 @@ async function comer() {
   if (!acabou) falar(sortear(['tchau-1', 'tchau-2']));
   clienteEl.classList.add('sai');
   await esperar(750);
-  if (acabou) fimDaFase(); else novoCliente();
+  if (acabou) { await lavarLouca(); fimDaFase(); } else novoCliente();
+}
+
+// ---------- Hora de lavar a louça (no fim de cada fase) ----------
+// Etapas: ligar a torneira -> esfregar com a esponja -> levar o prato na água -> fechar a torneira -> guardar.
+const PIA = {
+  pia: [30, 300, 300, 270], torneira: [148, 215, 120, 168], agua: [243, 288, 16, 150],
+  prato: [55, 372, 130, 128], esponja: [250, 528, 95, 72], escorredor: [14, 140, 150, 110], bicho: [238, 112, 112, 160],
+};
+const LAVA_DICA = {
+  'lavar-abrir': () => ['torneira', 'torneira'], 'lavar-esfregar': () => ['esponja', 'prato'],
+  'lavar-enxaguar': () => ['prato', 'agua'], 'lavar-fechar': () => ['torneira', 'torneira'], 'lavar-guardar': () => ['prato', 'escorredor'],
+};
+let lava, sujo, espuma;
+function lavarLouca(pratos = 2) {
+  return new Promise(fim => {
+    despensa.classList.add('fora');
+    lava = criar('objetos', 'lavar', `${ARTE.fundo}<div class="vidro"></div>`);
+    const peca = (classe, html) => colocar(Object.assign(lava.appendChild(document.createElement('div')), { className: classe, innerHTML: html }), PIA[classe]);
+    peca('escorredor', ARTE.pia.escorredor);
+    peca('pia', ARTE.pia.pia);
+    const agua_ = peca('agua', '');
+    const torneira = peca('torneira', ARTE.pia.torneira);
+    const bicho = peca('bicho', `<div class="corpo">${ARTE.clientes[tipoCliente]}</div>`);
+    const esponja = peca('esponja', ARTE.pia.esponja);
+    let prato, lavados = 0;
+    torneira.setAttribute('role', 'button'); torneira.tabIndex = 0; torneira.setAttribute('aria-label', 'Torneira');
+    bicho.addEventListener('pointerdown', () => cocegas(bicho));
+
+    function novoPrato() {
+      prato = peca('prato', `${ARTE.pia['prato-vazio']}<div class="sujeira">${'<i></i>'.repeat(5)}</div><div class="espuma">${'<b></b>'.repeat(9)}</div>`);
+      prato.querySelectorAll('.sujeira i').forEach(i => Object.assign(i.style, { left: 15 + Math.random() * 55 + '%', top: 20 + Math.random() * 45 + '%', scale: .6 + Math.random() * .7 }));
+      prato.querySelectorAll('.espuma b').forEach(b => Object.assign(b.style, { left: 10 + Math.random() * 70 + '%', top: 10 + Math.random() * 60 + '%', scale: .5 + Math.random() }));
+      sujo = 1; espuma = 0; pintar();
+      etapa('lavar-abrir', lavados ? null : 'lavar-comeca');
+    }
+    function pintar() {
+      prato.style.setProperty('--sujo', sujo);
+      prato.style.setProperty('--espuma', espuma);
+    }
+    function etapa(nome, fala) {
+      estado = nome;
+      if (fala) { falar(fala); reanimar(bicho, 'oba'); }
+      reiniciarDica();
+    }
+    const tocarTorneira = () => {
+      if (estado === 'lavar-abrir') {
+        lava.classList.add('aberta'); agua(true); SOM.pop();
+        etapa('lavar-esfregar', 'lavar-esfrega');
+      } else if (estado === 'lavar-fechar') {
+        lava.classList.remove('aberta'); agua(false); SOM.pronto(); brilhos(torneira, 5);
+        etapa('lavar-guardar', 'lavar-fechou');
+        setTimeout(() => { if (estado === 'lavar-guardar') falar('lavar-guarda'); }, 1800);
+      }
+    };
+    torneira.addEventListener('pointerdown', tocarTorneira);
+    torneira.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') tocarTorneira(); });
+
+    // Esponja: segue o dedo; esfregar em cima do prato tira a sujeira e faz espuma.
+    esponja.addEventListener('pointerdown', e => {
+      if (estado !== 'lavar-esfregar') return;
+      e.preventDefault();
+      const x0 = e.clientX, y0 = e.clientY;
+      let ultimo = [x0, y0];
+      esponja.classList.add('na-mao');
+      const mover = ev => {
+        esponja.style.translate = `${ev.clientX - x0}px ${ev.clientY - y0}px`;
+        const r = prato.getBoundingClientRect();
+        const em = ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom;
+        const d = Math.hypot(ev.clientX - ultimo[0], ev.clientY - ultimo[1]);
+        ultimo = [ev.clientX, ev.clientY];
+        if (!em || estado !== 'lavar-esfregar') return;
+        esfregar(d / palco.clientWidth * .5);
+      };
+      const soltar = () => {
+        removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar);
+        esponja.classList.remove('na-mao'); esponja.style.translate = '';
+      };
+      addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+    });
+    esponja.addEventListener('click', e => { if (e.detail === 0 && estado === 'lavar-esfregar') esfregar(1); }); // teclado
+    let ultimoSom = 0;
+    function esfregar(quanto) {
+      sujo = Math.max(0, sujo - quanto); espuma = Math.min(1, espuma + quanto * 1.2); pintar();
+      if (performance.now() - ultimoSom > 160) { ultimoSom = performance.now(); SOM.mexe(); brilhos(prato, 1); }
+      reiniciarDica();
+      if (sujo > 0) return;
+      espuma = 1; pintar();
+      etapa('lavar-enxaguar', 'lavar-enxagua');
+    }
+
+    // Prato: primeiro vai para debaixo da água, depois para o escorredor.
+    lava.addEventListener('pointerdown', e => {
+      if (!prato?.contains(e.target)) return;
+      if (estado === 'lavar-enxaguar') arrastar(e, prato, ARTE.pia['prato-vazio'], agua_, () => {
+        espuma = 0; pintar(); SOM.pronto(); brilhos(prato, 8); tremer(.4);
+        etapa('lavar-fechar', 'lavar-fecha');
+        return false; // o prato volta para a pia, já limpinho
+      });
+      else if (estado === 'lavar-guardar') arrastar(e, prato, ARTE.pia['prato-vazio'], lava.querySelector('.escorredor'), () => {
+        prato.remove(); lavados++;
+        const seco = document.createElement('div');
+        seco.className = 'seco'; seco.innerHTML = ARTE.pia['prato-vazio'];
+        seco.style.left = 14 + lavados * 22 + '%';
+        lava.querySelector('.escorredor').append(seco);
+        SOM.pop(); coracoes(bicho, 3); reanimar(bicho, 'oba');
+        if (lavados < pratos) { estado = 'parado'; setTimeout(novoPrato, 700); return true; }
+        estado = 'parado';
+        falar('lavar-fim');
+        setTimeout(() => { lava.remove(); lava = null; despensa.classList.remove('fora'); fim(); }, 2200);
+        return true;
+      });
+    });
+    novoPrato();
+  });
 }
 
 // ---------- Fim da fase: estrelas e próxima fase ----------
@@ -536,6 +661,7 @@ function dica() {
     de = despensa.querySelector(`.pote[data-i="${falta}"]`); para = recipienteEl;
   } else if (estado === 'mexer') { de = para = recipienteEl; }
   else if (estado === 'servir') { de = pratoEl; para = clienteEl; }
+  else if (lava && LAVA_DICA[estado]) [de, para] = LAVA_DICA[estado]().map(n => lava.querySelector('.' + n));
   if (!de) return;
   if (chamou !== estado) { chamou = estado; falar(sortear(['chamar-1', 'chamar-2', 'chamar-3'])); reanimar(clienteEl, 'oba'); }
   const p = palco.getBoundingClientRect();

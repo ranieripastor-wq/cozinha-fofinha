@@ -32,6 +32,7 @@ const ARTE = {
     'laranja', 'uva', 'cogumelo', 'massa']),
   // "tras" fica atrás dos ingredientes que caem no recipiente, "frente" fica na frente deles.
   recipientes: Object.fromEntries(['tigela', 'panela', 'frigideira', 'tabua', 'liquidificador'].map(n => [n, { tras: '', frente: img(n) }])),
+  pia: lista(['pia', 'torneira', 'esponja', 'prato-vazio', 'escorredor']),
   pratos: lista(['salada', 'sopa', 'panqueca', 'sanduiche', 'suco', 'omelete', 'salada-verde', 'milkshake', 'espetinho', 'pizza', 'cupcake', 'macarrao', 'pure', 'misto', 'bolo', 'torta']),
   clientes: Object.fromEntries(Object.entries(OLHOS).map(([n, o]) => [n, img(n) + palpebras(o)])),
 };

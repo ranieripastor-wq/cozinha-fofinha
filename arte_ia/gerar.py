@@ -71,6 +71,12 @@ PECAS = {
     'misto': (obj('a toasted grilled cheese sandwich with tomato cut in half on a small plate'), 1024, 1024, True),
     'bolo': (obj('a slice of orange carrot cake with chocolate frosting on a small plate'), 1024, 1024, True),
     'torta': (obj('a small round apple pie with golden lattice crust on a plate'), 1024, 1024, True),
+    # lavar a louça
+    'pia': (obj('an empty pastel mint kitchen sink basin seen from the front, without faucet', False), 1024, 768, True),
+    'torneira': (obj('a shiny silver kitchen faucet with a round handle, side view, spout pointing down to the right', False), 768, 1024, True),
+    'esponja': (obj('a yellow and green kitchen sponge'), 1024, 768, True),
+    'prato-vazio': (obj('an empty round white plate seen from above at an angle', False), 1024, 768, True),
+    'escorredor': (obj('an empty pastel pink dish drying rack', False), 1024, 768, True),
     'vaso': (obj('a small mint green vase with pink and white flowers', False), 768, 1024, True),
     'colher': (obj('a wooden spoon standing vertically', False), 512, 1024, True),
 }

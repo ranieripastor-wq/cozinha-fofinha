@@ -45,6 +45,13 @@ FALAS = {
     'chamar-3': 'Olha aqui, amigo! Eu te mostro!',
     'tchau-1': 'Tchau! Volto amanhã!',
     'tchau-2': 'Valeu, chef! Tchauzinho!',
+    'lavar-comeca': 'Hora de lavar a louça! Liga a torneira!',
+    'lavar-esfrega': 'Esfrega com a esponja!',
+    'lavar-enxagua': 'Agora leva o prato na água!',
+    'lavar-fecha': 'Fecha a torneira para não gastar água!',
+    'lavar-fechou': 'Muito bem! Economizou água!',
+    'lavar-guarda': 'Põe o prato no escorredor!',
+    'lavar-fim': 'Uhuu! A louça está brilhando!',
     'descansar': 'Ufa! Cozinhamos muito hoje. Hora de descansar! Até amanhã!',
 }
 
