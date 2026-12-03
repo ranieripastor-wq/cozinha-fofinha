@@ -18,6 +18,11 @@ FALAS = {
     'pedido-espetinho': 'Oi! Eu quero um espetinho de frutas!',
     'pedido-pizza': 'Oi! Eu quero uma pizza!',
     'pedido-cupcake': 'Oi! Eu quero um cupcake!',
+    'pedido-macarrao': 'Oi! Eu quero um macarrão!',
+    'pedido-pure': 'Oi! Eu quero purê de batata!',
+    'pedido-misto': 'Oi! Eu quero um misto quente!',
+    'pedido-bolo': 'Oi! Eu quero bolo de cenoura!',
+    'pedido-torta': 'Oi! Eu quero torta de maçã!',
     'fase-completa': 'Uhuu! Fase completa! Você é demais!',
     'nova-fase': 'Vamos para a próxima fase!',
     'tudo-completo': 'Parabéns! Você terminou todas as fases! Agora é festa na cozinha!',
@@ -32,6 +37,15 @@ FALAS = {
     'comer-2': 'Nham nham! Estava uma delícia!',
     'comer-3': 'Hummm! Ficou muito gostoso!',
     'festa': 'Hummm! Você é um super chef!',
+    'cocegas-1': 'Hihihi! Faz cócegas!',
+    'cocegas-2': 'Ei! Hihi, eu tô com fome!',
+    'cocegas-3': 'Oba! Você é meu amigo!',
+    'chamar-1': 'Ei! Vem cozinhar comigo!',
+    'chamar-2': 'Tô com fome! Me ajuda?',
+    'chamar-3': 'Olha aqui, amigo! Eu te mostro!',
+    'tchau-1': 'Tchau! Volto amanhã!',
+    'tchau-2': 'Valeu, chef! Tchauzinho!',
+    'descansar': 'Ufa! Cozinhamos muito hoje. Hora de descansar! Até amanhã!',
 }
 
 pasta = pathlib.Path(__file__).parent

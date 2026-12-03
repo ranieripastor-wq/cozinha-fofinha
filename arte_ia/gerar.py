@@ -65,6 +65,12 @@ PECAS = {
     'espetinho': (obj('a fruit skewer with strawberries, grapes and banana slices on a small plate'), 1024, 1024, True),
     'pizza': (obj('a small round pizza with tomato sauce, melted cheese and mushrooms'), 1024, 1024, True),
     'cupcake': (obj('a cupcake with pink strawberry frosting and a strawberry on top'), 768, 1024, True),
+    # fases 9 a 15
+    'macarrao': (obj('a white bowl of spaghetti pasta with tomato sauce and grated cheese'), 1024, 1024, True),
+    'pure': (obj('a white bowl of creamy mashed potatoes with a small piece of butter on top'), 1024, 1024, True),
+    'misto': (obj('a toasted grilled cheese sandwich with tomato cut in half on a small plate'), 1024, 1024, True),
+    'bolo': (obj('a slice of orange carrot cake with chocolate frosting on a small plate'), 1024, 1024, True),
+    'torta': (obj('a small round apple pie with golden lattice crust on a plate'), 1024, 1024, True),
     'vaso': (obj('a small mint green vase with pink and white flowers', False), 768, 1024, True),
     'colher': (obj('a wooden spoon standing vertically', False), 512, 1024, True),
 }

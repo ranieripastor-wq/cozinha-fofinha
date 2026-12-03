@@ -36,3 +36,7 @@ O estado vai de `ingredientes` para `mexer`, `servir` e `comendo`:
 - Alvos de toque grandes. Tudo deve funcionar tocando (sem arrastar) e pelo teclado.
 - Respeite `prefers-reduced-motion`.
 - Ao adicionar um objeto: desenhe o SVG em `arte.js`, ponha a posição em `CENA` e crie com `criar('<camada>', 'classe', html, CENA.objeto)`.
+
+## Área dos pais
+Botão 👪 Pais na abertura, atrás de uma conta de multiplicar. Lá ficam música, sons, limite de tempo por dia (tela 'Hora de descansar') e recomeçar da fase 1. Compras, links externos e configurações sempre atrás dessa porta.
+

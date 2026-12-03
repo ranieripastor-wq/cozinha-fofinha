@@ -37,12 +37,21 @@ img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-ev
 @keyframes balancar-leve { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
 
 /* ---------- Cliente ---------- */
-.cliente { animation: entrar .8s cubic-bezier(.3, 1.4, .5, 1) both; }
+.cliente { pointer-events: auto; animation: entrar .8s cubic-bezier(.3, 1.4, .5, 1) both; }
+.cliente > .corpo { rotate: var(--olha, 0deg); transition: rotate .25s; }
+.cliente.oba .corpo, .abertura .mascote.oba { animation: pular .4s ease-out; }
+.abertura .mascote { pointer-events: auto; }
 .cliente .corpo { width: 100%; height: 100%; transform-origin: 50% 100%; animation: respirar 2.6s ease-in-out infinite; }
 .cliente.sai { animation: sair .7s ease-in both; }
 .cliente.nao .corpo { animation: nao .5s ease-in-out; }
 .cliente.feliz .corpo { animation: pular .45s ease-out 3; }
 .cliente.comendo .corpo { animation: mastigar .2s ease-in-out infinite alternate; }
+/* Piscar: a pálpebra desce de cima e volta. Cada bichinho pisca num ritmo diferente. */
+.corpo, .mascote { position: relative; }
+.palpebras { position: absolute; inset: 0; }
+.palpebra { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: piscar 4.2s infinite; }
+.comendo .palpebra { animation: none; transform: scaleY(1); }
+@keyframes piscar { 0%, 90%, 100% { transform: scaleY(0); } 93%, 95% { transform: scaleY(1); } }
 @keyframes entrar { from { transform: translateX(110%); } }
 @keyframes sair { to { transform: translateX(120%); } }
 @keyframes respirar { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, .98); } }
@@ -136,12 +145,13 @@ img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-ev
   position: absolute; top: -4.2cqw; left: 50%; transform: translateX(-50%); white-space: nowrap;
   background: #ffe3a3; border: .8cqw solid #f6cf72; border-radius: 99px; padding: 1cqw 5cqw; font-weight: 800; font-size: 4.6cqw;
 }
-.grade { display: grid; grid-template-columns: repeat(4, 1fr); align-content: center; gap: 2.5cqw; height: 100%; }
+.grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: center; gap: 2.5cqw; height: 100%; }
 .pote {
   border: none; background: #fdeedd; border-radius: 4cqw; box-shadow: inset 0 -1.2cqw 0 #f3dcc6;
   aspect-ratio: 1; padding: 1.6cqw; cursor: grab; touch-action: none; display: grid; place-items: center; transition: opacity .2s, transform .15s;
 }
-.pote svg { width: 100%; height: 100%; }
+.pote svg, .pote img { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.pote { min-width: 0; min-height: 0; }
 .pote:active { transform: scale(.94); }
 .pote.pegando { opacity: .35; }
 .pote.usado { opacity: .3; filter: grayscale(.6); cursor: default; }
@@ -192,7 +202,28 @@ img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-ev
 }
 .btn-grande:active { transform: translateY(1cqw); box-shadow: 0 .6cqw 0 #e46c88; }
 
+/* ---------- Área dos pais e descanso ---------- */
+.janela, .descanso { z-index: 11; }
+.btn-pais { position: absolute; right: 4cqw; bottom: 5cqw; background: #fffaf3; border: .6cqw solid #f1d9c2; border-radius: 99px;
+  padding: 1.5cqw 3.5cqw; font-size: 4cqw; font-weight: 800; color: #b58d72; cursor: pointer; }
+.cartao-pais { width: 84cqw; gap: 3cqw; padding: 5cqw; font-size: 4.4cqw; }
+.titulo-pais { font-size: 6.5cqw; font-weight: 900; color: #ff7f9a; }
+.visor { font-size: 9cqw; font-weight: 900; min-width: 30cqw; text-align: center; border-bottom: .6cqw solid #f1d9c2; }
+.visor.chacoalha { animation: nao .4s ease-in-out; }
+.teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; width: 66cqw; }
+.teclado button, .opcoes button { border: none; background: #fdeedd; border-radius: 3cqw; box-shadow: inset 0 -1cqw 0 #f3dcc6;
+  font-size: 6cqw; font-weight: 800; padding: 2.5cqw 0; cursor: pointer; }
+.linha { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 2cqw; font-weight: 800; }
+.linha input { width: 7cqw; height: 7cqw; accent-color: #ff8fa8; }
+.opcoes { display: flex; gap: 1.2cqw; }
+.opcoes button { font-size: 3.4cqw; padding: 2cqw; }
+.opcoes button.ativo { background: #ff8fa8; color: #fff; box-shadow: inset 0 -1cqw 0 #e46c88; }
+.nota { font-size: 3.6cqw; color: #9a7a64; text-align: center; }
+.descanso p { font-size: 4.6cqw; text-align: center; }
+.mascote.dormindo { width: 34cqw; height: 46cqw; position: relative; animation: respirar 3.5s ease-in-out infinite; transform-origin: 50% 100%; }
+.dormindo .palpebra { animation: none; transform: scaleY(1); }
+
 @media (prefers-reduced-motion: reduce) {
-  .raio, .vaso, .cliente .corpo, .prato, .abertura .mascote, .pote.ajuda { animation: none; }
+  .raio, .vaso, .cliente .corpo, .prato, .abertura .mascote, .pote.ajuda, .palpebra { animation: none; }
   .pote.ajuda { box-shadow: inset 0 -1.2cqw 0 #f3dcc6, 0 0 0 1.2cqw #ffd25e; }
 }

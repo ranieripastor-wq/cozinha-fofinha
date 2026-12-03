@@ -34,7 +34,14 @@ function criar(nomeCamada, classe, html, caixa) {
   return caixa ? colocar(el, caixa) : el;
 }
 // Reinicia uma animação CSS (para poder repetir o mesmo efeito).
-function reanimar(el, classe) { el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe); }
+function reanimar(el, classe) {
+  el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe);
+  // tira a classe no fim, para a animação parada (respirar) voltar
+  el.addEventListener('animationend', function fim(e) {
+    if (e.animationName === 'entrar' || e.animationName === 'aparecer') return;
+    el.classList.remove(classe); el.removeEventListener('animationend', fim);
+  });
+}
 
 // ---------- Som (gerado na hora, sem arquivos), música e voz ----------
 // Dois canais separados: efeitos (com a voz) e música. A música abaixa quando a criança ouve uma fala.
@@ -186,11 +193,12 @@ function novoCliente() {
   receita = sortear(opcoes.length > 1 ? opcoes.filter(r => r !== receita) : opcoes);
   atualizarTopo();
   tipoCliente = sortear(CLIENTES.filter(c => c !== tipoCliente));
-  colocados = []; mexido = 0; errosNoPedido = 0; estado = 'ingredientes';
+  colocados = []; mexido = 0; errosNoPedido = 0; chamou = null; estado = 'ingredientes';
   despensa.classList.remove('descansa');
 
   camada('cliente').innerHTML = '';
   clienteEl = criar('cliente', 'cliente', `<div class="corpo">${ARTE.clientes[tipoCliente]}</div>`, CENA.cliente);
+  clienteEl.addEventListener('pointerdown', () => cocegas(clienteEl));
 
   recipienteEl?.remove();
   const r = ARTE.recipientes[receita.recipiente];
@@ -240,11 +248,13 @@ function arrastar(e, origem, html, alvo, aoChegar) {
     const dx = ev.clientX - x0, dy = ev.clientY - y0;
     if (Math.hypot(dx, dy) > 10) moveu = true;
     f.style.transform = `translate(${dx}px, ${dy}px) scale(1.2)`;
+    olharPara(ev.clientX);
   };
   const soltar = ev => {
     removeEventListener('pointermove', mover);
     removeEventListener('pointerup', soltar);
     removeEventListener('pointercancel', soltar);
+    olharPara(null);
     const a = alvo.getBoundingClientRect(), folga = a.width * .25;
     const dentro = ev.type === 'pointerup' && (!moveu ||
       (ev.clientX > a.left - folga && ev.clientX < a.right + folga && ev.clientY > a.top - folga && ev.clientY < a.bottom + folga));
@@ -304,6 +314,7 @@ function acertou(pote, i) {
   tremer(.35);
   brilhos(recipienteEl, 4);
   reanimar(recipienteEl, 'feliz');
+  reanimar(clienteEl, 'oba');
   if (colocados.length === receita.ingredientes.length) setTimeout(comecarMexer, 500);
   else falar(sortear(['acerto-1', 'acerto-2', 'acerto-3', 'acerto-4']));
 }
@@ -406,6 +417,7 @@ async function comer() {
   if (!acabou) salvarMeio();
   falar(sortear(['comer-1', 'comer-2', 'comer-3']));
   await esperar(1900);
+  if (!acabou) falar(sortear(['tchau-1', 'tchau-2']));
   clienteEl.classList.add('sai');
   await esperar(750);
   if (acabou) fimDaFase(); else novoCliente();
@@ -491,12 +503,32 @@ function confete() {
 }
 
 // ---------- Dica: uma mãozinha mostra o que fazer quando a criança fica parada ----------
-let timerDica;
+let timerDica, chamou;
 function reiniciarDica() {
   clearTimeout(timerDica);
   document.querySelectorAll('.mao').forEach(m => m.remove());
   timerDica = setTimeout(dica, 6000);
 }
+// ---------- O bichinho conversa com a criança ----------
+let ultimaCocega = 0;
+function cocegas(el) {
+  if (performance.now() - ultimaCocega < 1500 || el.classList.contains('sai')) return;
+  ultimaCocega = performance.now();
+  reanimar(el, 'oba');
+  coracoes(el, 2);
+  SOM.pop();
+  if (estado !== 'comendo') falar(sortear(['cocegas-1', 'cocegas-2', 'cocegas-3']));
+  reiniciarDica();
+}
+// Inclina o corpo na direção do dedo da criança enquanto ela arrasta.
+function olharPara(x) {
+  const corpo = clienteEl?.querySelector('.corpo');
+  if (!corpo) return;
+  if (x === null) return corpo.style.removeProperty('--olha');
+  const r = clienteEl.getBoundingClientRect();
+  corpo.style.setProperty('--olha', Math.max(-8, Math.min(8, (x - (r.left + r.width / 2)) / r.width * 10)) + 'deg');
+}
+
 function dica() {
   let de, para;
   if (estado === 'ingredientes') {
@@ -505,6 +537,7 @@ function dica() {
   } else if (estado === 'mexer') { de = para = recipienteEl; }
   else if (estado === 'servir') { de = pratoEl; para = clienteEl; }
   if (!de) return;
+  if (chamou !== estado) { chamou = estado; falar(sortear(['chamar-1', 'chamar-2', 'chamar-3'])); reanimar(clienteEl, 'oba'); }
   const p = palco.getBoundingClientRect();
   const ponto = el => { const r = el.getBoundingClientRect(); return [r.left - p.left + r.width / 2, r.top - p.top + r.height / 2]; };
   const [x1, y1] = ponto(de), [x2, y2] = ponto(para);
@@ -528,13 +561,108 @@ function dica() {
 const abertura = criar('interface', 'abertura',
   `<div class="logo">Cozinha<br>Fofinha</div><div class="mascote">${ARTE.clientes.coelho}</div>
    <button class="btn-grande" id="jogar">▶ Jogar · Fase ${faseN + 1}</button>
-   ${faseN > 0 ? '<button class="btn-texto" id="do-zero">Começar da fase 1</button>' : ''}`);
+   <button class="btn-pais" id="pais" aria-label="Área dos pais">👪 Pais</button>`);
+abertura.querySelector('.mascote').addEventListener('pointerdown', e => {
+  iniciarAudio(); cocegas(e.currentTarget);
+});
 function jogar(continuar = true) {
   iniciarAudio();
+  if (passouDoTempo()) return descansar();
+  jogando = true;
   falar('comecar');
   abertura.classList.add('sai');
   setTimeout(() => abertura.remove(), 450);
   comecarFase(false, continuar);
 }
 $('#jogar').addEventListener('click', () => jogar());
-$('#do-zero')?.addEventListener('click', () => { faseN = 0; localStorage.setItem('cozinha-fase', 0); jogar(false); });
+$('#pais').addEventListener('click', () => portaDosPais(abrirAreaDosPais));
+
+// ---------- Área dos pais: atrás de uma conta que só adulto resolve ----------
+const LIMITES = [0, 15, 30, 60]; // minutos por dia; 0 = sem limite
+const hoje = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD
+let jogando = false;
+function tempoDeHoje() {
+  const t = ler('cozinha-tempo', {});
+  return t.dia === hoje() ? t.seg : 0;
+}
+const passouDoTempo = () => prefs.limite > 0 && tempoDeHoje() >= prefs.limite * 60;
+setInterval(() => {
+  if (!jogando || document.hidden) return;
+  gravar('cozinha-tempo', { dia: hoje(), seg: tempoDeHoje() + 15 });
+  // só para no começo de um pedido, nunca no meio da receita
+  if (passouDoTempo() && estado === 'ingredientes' && colocados.length === 0) descansar();
+}, 15000);
+
+function janela(html) {
+  const j = criar('interface', 'fim-fase janela', `<div class="cartao-fase cartao-pais">${html}</div>`);
+  j.querySelectorAll('.fechar').forEach(b => b.addEventListener('click', () => { j.remove(); j.dispatchEvent(new Event('fechou')); }));
+  return j;
+}
+
+function portaDosPais(depois) {
+  const a = 3 + Math.floor(Math.random() * 7), b = 3 + Math.floor(Math.random() * 7);
+  let digitado = '';
+  const j = janela(`<div class="titulo-pais">Só para adultos</div>
+    <p>Quanto é ${a} × ${b}?</p><div class="visor" aria-live="polite">&nbsp;</div>
+    <div class="teclado">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, 'OK'].map(t => `<button data-t="${t}">${t}</button>`).join('')}</div>
+    <button class="btn-texto fechar">Voltar</button>`);
+  const visor = j.querySelector('.visor');
+  j.querySelector('.teclado').addEventListener('click', e => {
+    const t = e.target.dataset.t;
+    if (t === undefined) return;
+    if (t === '⌫') digitado = digitado.slice(0, -1);
+    else if (t === 'OK') {
+      if (Number(digitado) === a * b) { j.remove(); return depois(); }
+      digitado = ''; reanimar(visor, 'chacoalha');
+    } else if (digitado.length < 3) digitado += t;
+    visor.textContent = digitado || '\u00a0';
+  });
+}
+
+function abrirAreaDosPais() {
+  const min = Math.round(tempoDeHoje() / 60);
+  const j = janela(`<div class="titulo-pais">Área dos pais</div>
+    <label class="linha"><span>Música</span><input type="checkbox" id="p-musica" ${prefs.musica ? 'checked' : ''}></label>
+    <label class="linha"><span>Sons e vozes</span><input type="checkbox" id="p-efeitos" ${prefs.efeitos ? 'checked' : ''}></label>
+    <div class="linha"><span>Tempo por dia</span><div class="opcoes">${LIMITES.map(m =>
+      `<button data-m="${m}" class="${(prefs.limite || 0) === m ? 'ativo' : ''}">${m ? m + ' min' : 'Livre'}</button>`).join('')}</div></div>
+    <p class="nota">Hoje: ${min} min de jogo.</p>
+    <button class="btn-texto" id="p-zero">Recomeçar da fase 1</button>
+    <p class="nota">Sem anúncios, sem compras escondidas e sem coleta de dados. Tudo fica só neste aparelho.</p>
+    <button class="btn-grande fechar">Pronto</button>`);
+  for (const chave of ['musica', 'efeitos']) j.querySelector('#p-' + chave).addEventListener('change', e => {
+    prefs[chave] = e.target.checked; gravar('cozinha-som', prefs); mostrarBotoesSom(); ajustarVolumes();
+  });
+  j.querySelector('.opcoes').addEventListener('click', e => {
+    if (!e.target.dataset.m) return;
+    prefs.limite = Number(e.target.dataset.m); gravar('cozinha-som', prefs);
+    j.querySelectorAll('.opcoes button').forEach(b => b.classList.toggle('ativo', b === e.target));
+  });
+  j.querySelector('#p-zero').addEventListener('click', e => {
+    if (e.target.dataset.certeza) {
+      for (const k of ['cozinha-fase', 'cozinha-meio', 'cozinha-estrelas']) localStorage.removeItem(k);
+      return location.reload();
+    }
+    e.target.dataset.certeza = 1; e.target.textContent = 'Toque de novo para apagar o progresso';
+  });
+  return j;
+}
+
+function descansar() {
+  jogando = false;
+  clearTimeout(timerDica);
+  falar('descansar');
+  const j = criar('interface', 'fim-fase descanso', `<div class="cartao-fase">
+    <div class="mascote dormindo">${ARTE.clientes[tipoCliente || 'coelho']}</div>
+    <div class="titulo-fase">Hora de descansar!</div><p>A cozinha abre de novo amanhã.</p>
+    <button class="btn-texto" id="d-pais">👪 Pais</button></div>`);
+  j.querySelector('#d-pais').addEventListener('click', () => portaDosPais(() => {
+    // se os pais liberarem mais tempo, a cozinha volta de onde parou
+    abrirAreaDosPais().addEventListener('fechou', () => {
+      if (passouDoTempo()) return;
+      j.remove(); jogando = true;
+      document.querySelector('.abertura')?.remove();
+      if (estado === 'parado') comecarFase(false, true); else reiniciarDica();
+    });
+  }));
+}

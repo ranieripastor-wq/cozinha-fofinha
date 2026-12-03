@@ -21,6 +21,11 @@ const RECEITAS = [
   { titulo: 'Espetinho', recipiente: 'tabua', ingredientes: ['morango', 'uva', 'banana'], prato: 'espetinho', quente: false },
   { titulo: 'Pizza', recipiente: 'tabua', ingredientes: ['massa', 'tomate', 'queijo', 'cogumelo'], prato: 'pizza', quente: true },
   { titulo: 'Cupcake', recipiente: 'tigela', ingredientes: ['farinha', 'ovo', 'leite', 'morango'], prato: 'cupcake', quente: false },
+  { titulo: 'Macarrão', recipiente: 'panela', ingredientes: ['massa', 'tomate', 'queijo'], prato: 'macarrao', quente: true },
+  { titulo: 'Purê', recipiente: 'panela', ingredientes: ['batata', 'leite', 'queijo'], prato: 'pure', quente: true },
+  { titulo: 'Misto quente', recipiente: 'frigideira', ingredientes: ['pao', 'queijo', 'tomate'], prato: 'misto', quente: true },
+  { titulo: 'Bolo de cenoura', recipiente: 'tigela', ingredientes: ['cenoura', 'farinha', 'ovo', 'leite'], prato: 'bolo', quente: false },
+  { titulo: 'Torta de maçã', recipiente: 'tigela', ingredientes: ['maca', 'farinha', 'ovo', 'leite'], prato: 'torta', quente: true },
 ];
 
 // Fases: quais pratos aparecem, quantos clientes atender e quantos ingredientes "de enfeite" na despensa.
@@ -33,7 +38,13 @@ const FASES = [
   { nome: 'Sobremesas', pratos: ['milkshake', 'espetinho', 'panqueca'], clientes: 4, extras: 5 },
   { nome: 'Pizzaria', pratos: ['pizza', 'omelete', 'suco'], clientes: 4, extras: 4 },
   { nome: 'Confeitaria', pratos: ['cupcake', 'milkshake', 'pizza'], clientes: 4, extras: 4 },
-  { nome: 'Festa na cozinha', pratos: RECEITAS.map(r => r.prato), clientes: 5, extras: 4 },
+  { nome: 'Café da manhã', pratos: ['misto', 'panqueca', 'suco'], clientes: 4, extras: 4 },
+  { nome: 'Cantina', pratos: ['macarrao', 'pizza', 'salada-verde'], clientes: 4, extras: 4 },
+  { nome: 'Comidinha da vovó', pratos: ['pure', 'sopa', 'omelete'], clientes: 5, extras: 4 },
+  { nome: 'Padaria', pratos: ['bolo', 'cupcake', 'misto'], clientes: 5, extras: 4 },
+  { nome: 'Pomar', pratos: ['torta', 'espetinho', 'salada', 'suco'], clientes: 5, extras: 4 },
+  { nome: 'Restaurante cheio', pratos: ['macarrao', 'pure', 'bolo', 'torta', 'milkshake'], clientes: 6, extras: 4 },
+  { nome: 'Festa na cozinha', pratos: RECEITAS.map(r => r.prato), clientes: 6, extras: 4 },
 ];
 
 const CLIENTES = ['coelho', 'gato', 'urso'];
