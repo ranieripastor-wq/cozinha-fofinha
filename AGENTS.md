@@ -49,3 +49,6 @@ Cada ingrediente pode ir várias vezes até `CHEIO` porções (receitas.js). `QU
 
 ## Compra única
 `GRATIS` = 4 fases livres. O resto libera com o produto `cozinha_completa` da Google Play (android/.../Loja.java, Billing 9.1.0), sempre atrás da porta dos pais. O jogo recebe `lojaEstado(true|false)`. No site não há compra.
+
+## Álbum de figurinhas
+`FIGURINHAS` em jogo.js (pratos, ingredientes e amigos). Cada fase dá 1 pacotinho (2 com 3 estrelas); o pacote traz 3 figurinhas e prefere as que faltam (`sortearFigurinhas`). Botão 📒 Álbum na abertura. Pacotes só se ganham jogando, nunca se vendem (ECA Digital proíbe caixa de recompensa paga). Salvo em `cozinha-album` e `cozinha-pacotes`.

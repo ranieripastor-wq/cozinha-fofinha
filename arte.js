@@ -29,10 +29,10 @@ const ARTE = {
   anel: `<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="#fffaf3" stroke="#f3dcc6" stroke-width="6"/>
 <circle class="progresso" cx="30" cy="30" r="24" fill="none" stroke="#ff8fa8" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 30 30)"/></svg><span>🥄</span>`,
   ingredientes: lista(['morango', 'banana', 'maca', 'cenoura', 'tomate', 'batata', 'ovo', 'leite', 'farinha', 'pao', 'queijo', 'alface',
-    'laranja', 'uva', 'cogumelo', 'massa']),
+    'laranja', 'uva', 'cogumelo', 'massa', 'arroz', 'feijao', 'chocolate', 'milho', 'acucar']),
   // "tras" fica atrás dos ingredientes que caem no recipiente, "frente" fica na frente deles.
   recipientes: Object.fromEntries(['tigela', 'panela', 'frigideira', 'tabua', 'liquidificador'].map(n => [n, { tras: '', frente: img(n) }])),
   pia: lista(['pia', 'torneira', 'esponja', 'prato-vazio', 'escorredor']),
-  pratos: lista(['salada', 'sopa', 'panqueca', 'sanduiche', 'suco', 'omelete', 'salada-verde', 'milkshake', 'espetinho', 'pizza', 'cupcake', 'macarrao', 'pure', 'misto', 'bolo', 'torta']),
+  pratos: lista(['salada', 'sopa', 'panqueca', 'sanduiche', 'suco', 'omelete', 'salada-verde', 'milkshake', 'espetinho', 'pizza', 'cupcake', 'macarrao', 'pure', 'misto', 'bolo', 'torta', 'arroz-feijao', 'brigadeiro', 'pipoca', 'bolo-chocolate']),
   clientes: Object.fromEntries(Object.entries(OLHOS).map(([n, o]) => [n, img(n) + palpebras(o)])),
 };

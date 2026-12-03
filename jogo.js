@@ -352,7 +352,7 @@ function cairNaPanela(i) {
   const nivel = Math.min(1, porcoes / CHEIO); // a pilha sobe a cada porção
   if (q.derrama) return derramar(i, q);
   if (q.quebra) return pedacos(conteudo, nivel, 1, 'gema', ['#ffc928', '#fff7e6']);
-  if (q.pica) return pedacos(conteudo, nivel, 5, q.forma, q.pica);
+  if (q.pica) return pedacos(conteudo, nivel, q.n || 5, q.forma, q.pica);
   const d = document.createElement('div'); // inteiro (massa)
   d.className = 'dentro';
   d.innerHTML = ARTE.ingredientes[i];
@@ -635,11 +635,16 @@ function fimDaFase() {
   confete();
   SOM.pronto();
   falar(zerou ? 'tudo-completo' : 'fase-completa');
+  const ganhou = estrelas === 3 ? 2 : 1; // pacotinho é prêmio de jogar, nunca vendido (ECA Digital proíbe caixa-surpresa paga)
+  pacotes += ganhou; gravar('cozinha-pacotes', pacotes);
+  setTimeout(() => { if (document.querySelector('#abrir-pacote')) falar('pacotinho'); }, 2600);
   const cartao = criar('interface', 'fim-fase', `<div class="cartao-fase">
     <div class="titulo-fase">Fase ${faseN + 1} completa!</div>
     <div class="estrelas">${[1, 2, 3].map(n => `<span class="${n <= estrelas ? 'ganhou' : ''}" style="animation-delay:${n * .25}s">★</span>`).join('')}</div>
     <button class="btn-grande" id="proxima">${ultima ? '▶ Mais festa' : trancada ? '▶ Jogar de novo' : '▶ Próxima fase'}</button>
+    <button class="btn-pacote" id="abrir-pacote">📦 Abrir ${ganhou > 1 ? ganhou + ' pacotinhos' : 'pacotinho'}</button>
     ${trancada ? '<button class="btn-texto" id="mais-fases">👪 Mais fases</button>' : ''}</div>`);
+  cartao.querySelector('#abrir-pacote').addEventListener('click', e => { e.currentTarget.remove(); abrirPacotes(); });
   cartao.querySelector('#proxima').addEventListener('click', () => {
     cartao.remove();
     if (!ultima && !trancada) faseN++;
@@ -762,7 +767,8 @@ function dica() {
 const abertura = criar('interface', 'abertura',
   `<div class="logo">Cozinha<br>Fofinha</div><div class="mascote">${ARTE.clientes.coelho}</div>
    <button class="btn-grande" id="jogar">▶ Jogar · Fase ${faseN + 1}</button>
-   <button class="btn-pais" id="pais" aria-label="Área dos pais">👪 Pais</button>`);
+   <button class="btn-pais" id="pais" aria-label="Área dos pais">👪 Pais</button>
+   <button class="btn-album" id="album">📒 Álbum</button>`);
 abertura.querySelector('.mascote').addEventListener('pointerdown', e => {
   iniciarAudio(); cocegas(e.currentTarget);
 });
@@ -777,6 +783,82 @@ function jogar(continuar = true) {
 }
 $('#jogar').addEventListener('click', () => jogar());
 $('#pais').addEventListener('click', () => portaDosPais(abrirAreaDosPais));
+$('#album').addEventListener('click', () => { iniciarAudio(); abrirAlbum(); });
+
+// ---------- Álbum de figurinhas e pacotinhos ----------
+// Figurinhas: os pratos, os ingredientes e os bichinhos. Cada pacotinho traz 3, sempre priorizando as que faltam.
+const FIGURINHAS = [
+  ...RECEITAS.map(r => ({ id: 'prato:' + r.prato, nome: r.titulo, html: ARTE.pratos[r.prato], grupo: 'Pratos' })),
+  ...Object.keys(ARTE.ingredientes).map(i => ({ id: 'ing:' + i, nome: NOMES[i][0].toUpperCase() + NOMES[i].slice(1), html: ARTE.ingredientes[i], grupo: 'Ingredientes' })),
+  ...CLIENTES.map(c => ({ id: 'amigo:' + c, nome: { coelho: 'Coelhinho', gato: 'Gatinho', urso: 'Ursinho' }[c], html: ARTE.clientes[c], grupo: 'Amigos' })),
+];
+let album = ler('cozinha-album', []), pacotes = ler('cozinha-pacotes', 0);
+// o primeiro pacotinho vem de presente, para a criança já ver o álbum começando
+if (!localStorage.getItem('cozinha-pacotes')) { pacotes = 1; gravar('cozinha-pacotes', 1); }
+
+function sortearFigurinhas(n) {
+  const faltam = embaralhar(FIGURINHAS.filter(f => !album.includes(f.id)));
+  const repetidas = embaralhar(FIGURINHAS.filter(f => album.includes(f.id)));
+  return [...faltam, ...repetidas].slice(0, n);
+}
+
+function abrirPacotes(depois) {
+  if (pacotes <= 0) return depois?.();
+  const tela = criar('interface', 'fim-fase pacote-tela', `<div class="pacote" role="button" tabindex="0" aria-label="Abrir pacotinho">
+    <div class="pacote-topo"></div><div class="pacote-logo">Figurinhas<br><small>Cozinha Fofinha</small></div>
+    <div class="pacote-bicho">${ARTE.clientes.coelho}</div><div class="pacote-conta">${pacotes}</div></div>
+    <div class="cartas"></div><button class="btn-grande escondido-b" id="pacote-ok">Guardar no álbum</button>`);
+  const pacote = tela.querySelector('.pacote');
+  falar('abrir-pacote');
+  const abrir = () => {
+    if (pacote.classList.contains('abrindo')) return;
+    pacote.classList.add('abrindo');
+    SOM.pop(); tremer(.5);
+    pacotes--; gravar('cozinha-pacotes', pacotes);
+    const tiradas = sortearFigurinhas(3);
+    let novas = 0;
+    setTimeout(() => {
+      pacote.classList.add('aberto');
+      SOM.pronto(); brilhos(pacote, 10);
+      tela.querySelector('.cartas').innerHTML = tiradas.map((f, k) => {
+        const nova = !album.includes(f.id);
+        if (nova) { album.push(f.id); novas++; }
+        return `<div class="carta ${nova ? 'nova' : 'repetida'}" style="animation-delay:${.2 + k * .35}s">
+          <div class="carta-img">${f.html}</div><div class="carta-nome">${f.nome}</div>
+          <span class="selo">${nova ? 'NOVA!' : 'repetida'}</span></div>`;
+      }).join('');
+      gravar('cozinha-album', album);
+      setTimeout(() => {
+        falar(album.length === FIGURINHAS.length ? 'album-completo' : novas ? 'album-novo' : 'acerto-2');
+        if (novas) confete();
+        tela.querySelector('#pacote-ok').classList.remove('escondido-b');
+      }, 1400);
+    }, 650);
+  };
+  pacote.addEventListener('click', abrir);
+  pacote.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') abrir(); });
+  tela.querySelector('#pacote-ok').addEventListener('click', () => {
+    tela.remove();
+    if (pacotes > 0) abrirPacotes(depois); else depois?.();
+  });
+}
+
+function abrirAlbum() {
+  const grupos = ['Pratos', 'Ingredientes', 'Amigos'];
+  const tela = criar('interface', 'fim-fase album-tela', `<div class="album">
+    <div class="album-topo"><div class="titulo-pais">📒 Meu álbum</div>
+      <div class="album-conta">${album.length} de ${FIGURINHAS.length}</div>
+      <button class="redondo" id="album-fechar" aria-label="Fechar álbum">✕</button></div>
+    ${pacotes ? `<button class="btn-pacote" id="album-pacote">📦 Abrir ${pacotes} ${pacotes > 1 ? 'pacotinhos' : 'pacotinho'}</button>` : ''}
+    <div class="album-paginas">${grupos.map(g => `<div class="album-grupo">${g}</div><div class="album-grade">${
+      FIGURINHAS.filter(f => f.grupo === g).map(f => album.includes(f.id)
+        ? `<button class="carta mini" aria-label="${f.nome}"><div class="carta-img">${f.html}</div><div class="carta-nome">${f.nome}</div></button>`
+        : `<div class="carta mini falta" aria-label="Figurinha que falta"><div class="carta-img">${f.html}</div><div class="carta-nome">?</div></div>`).join('')
+    }</div>`).join('')}</div></div>`);
+  tela.querySelector('#album-fechar').addEventListener('click', () => tela.remove());
+  tela.querySelector('#album-pacote')?.addEventListener('click', () => { tela.remove(); abrirPacotes(abrirAlbum); });
+  tela.querySelectorAll('button.carta').forEach(c => c.addEventListener('click', () => { reanimar(c, 'pula'); SOM.pop(); }));
+}
 
 // ---------- Área dos pais: atrás de uma conta que só adulto resolve ----------
 const LIMITES = [0, 15, 30, 60]; // minutos por dia; 0 = sem limite

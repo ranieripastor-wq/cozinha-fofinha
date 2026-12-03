@@ -71,6 +71,16 @@ PECAS = {
     'misto': (obj('a toasted grilled cheese sandwich with tomato cut in half on a small plate'), 1024, 1024, True),
     'bolo': (obj('a slice of orange carrot cake with chocolate frosting on a small plate'), 1024, 1024, True),
     'torta': (obj('a small round apple pie with golden lattice crust on a plate'), 1024, 1024, True),
+    # fases 15 a 19
+    'arroz': (obj('a small sack of white rice grains'), 1024, 1024, True),
+    'feijao': (obj('a small bowl of brown beans'), 1024, 1024, True),
+    'chocolate': (obj('a bar of milk chocolate with one piece broken'), 1024, 1024, True),
+    'milho': (obj('a yellow corn cob with green leaves'), 768, 1024, True),
+    'acucar': (obj('a small pile of white sugar cubes on a pink plate'), 1024, 1024, True),
+    'arroz-feijao': (obj('a white plate divided in half: left half white rice, right half dark brown beans in sauce, brazilian food'), 1024, 1024, True),
+    'brigadeiro': (obj('a small plate with four round chocolate brigadeiro sweets with chocolate sprinkles'), 1024, 1024, True),
+    'pipoca': (obj('a red and white striped popcorn bucket full of popcorn'), 768, 1024, True),
+    'bolo-chocolate': (obj('a slice of chocolate cake with chocolate frosting on a small plate'), 1024, 1024, True),
     # lavar a louça
     'pia': (obj('an empty pastel mint kitchen sink basin seen from the front, without faucet', False), 1024, 768, True),
     'torneira': (obj('a shiny silver kitchen faucet with a round handle, side view, spout pointing down to the right', False), 768, 1024, True),
